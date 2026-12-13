@@ -64,3 +64,11 @@ update "Android in testing" across `src/`: `grep -rn "testing\|soon" src`.
 `robots.txt` (and drop the `/xaghoul-game-studio` prefix there),
 `.github/ISSUE_TEMPLATE/config.yml` and `tools/legacy-redirects/`, rebuild (canonical and
 share URLs follow `CNAME`), push, then do steps 3 and 4 above.
+
+## App Store badge
+
+`assets/img/badges/app-store.svg` is Apple's official "Download on the App Store" badge (black, en-us), used unmodified as Apple's marketing guidelines require: at least 40px tall, with clear space around it, and Apple's trademark notice in the footer. To refresh it:
+
+    curl -sSL -o assets/img/badges/app-store.svg https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us
+
+Don't add a Google Play badge until the app is live there; Google's badge must link to a published listing.

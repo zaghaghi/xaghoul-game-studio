@@ -81,6 +81,7 @@ def footer(root: str) -> str:
     </ul></div>
   </div>
   <div class="footer-base"><span>© <span data-year>2026</span> Hamed Zaghaghi · Xaghoul</span><span>Games made with Rust and Bevy.</span></div>
+  <p class="legal">Apple, the Apple logo, iPhone, iPad and Mac are trademarks of Apple Inc., registered in the U.S. and other countries and regions. App Store is a service mark of Apple Inc. Google Play is a trademark of Google LLC.</p>
 </div></footer>"""
 
 
