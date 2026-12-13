@@ -3,7 +3,7 @@
 The static website of Xaghoul, a one-person game studio: the studio's home, a page for
 each game, each game's support and privacy pages (the URLs the App Store and Google Play
 listings point to), a support hub and a press kit. Served by GitHub Pages at
-**https://zaghaghi.github.io/xaghoul-game-studio/** until a custom domain is set.
+**https://xaghoul.games** (the domain is in `CNAME`).
 
 No framework and no dependencies: plain HTML, one stylesheet, one small script, and a
 build step in standard-library Python that wraps each page in the shared header and footer.
@@ -60,7 +60,7 @@ update "Android in testing" across `src/`: `grep -rn "testing\|soon" src`.
    bug-report forms label what they file.
 6. Point the old support sites at the new pages: `tools/legacy-redirects/README.md`.
 
-**Setting the domain** (say `example.com`): `echo example.com > CNAME`, put the domain in
+**Changing the domain** (say `example.com`): `echo example.com > CNAME`, put the domain in
 `robots.txt` (and drop the `/xaghoul-game-studio` prefix there),
 `.github/ISSUE_TEMPLATE/config.yml` and `tools/legacy-redirects/`, rebuild (canonical and
 share URLs follow `CNAME`), push, then do steps 3 and 4 above.

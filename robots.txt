@@ -1,4 +1,4 @@
 User-agent: *
-Disallow: /xaghoul-game-studio/src/
-Disallow: /xaghoul-game-studio/tools/
-Sitemap: https://zaghaghi.github.io/xaghoul-game-studio/sitemap.xml
+Disallow: /src/
+Disallow: /tools/
+Sitemap: https://xaghoul.games/sitemap.xml
