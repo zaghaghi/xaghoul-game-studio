@@ -34,7 +34,7 @@ MARK = (
     '<svg viewBox="0 0 64 64" aria-hidden="true">'
     '<path d="M12 58V30a20 20 0 0 1 40 0v28l-6.67-5.5-6.66 5.5-6.67-5.5-6.67 5.5-6.66-5.5z" fill="#fbf8f1"/>'
     '<circle cx="25" cy="31" r="5.5" fill="#161514"/>'
-    '<path d="M34.5 26.5l9 9m0-9l-9 9" stroke="#e2461f" stroke-width="4.5" stroke-linecap="round"/>'
+    '<path d="M34.5 26.5l9 9m0-9l-9 9" stroke="#c2b280" stroke-width="4.5" stroke-linecap="round"/>'
     "</svg>"
 )
 
