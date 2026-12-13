@@ -67,8 +67,9 @@ share URLs follow `CNAME`), push, then do steps 3 and 4 above.
 
 ## App Store badge
 
-`assets/img/badges/app-store.svg` is Apple's official "Download on the App Store" badge (black, en-us), used unmodified as Apple's marketing guidelines require: at least 40px tall, with clear space around it, and Apple's trademark notice in the footer. To refresh it:
+`assets/img/badges/app-store.svg` (black, for light backgrounds) and `app-store-white.svg` (white, for dark backgrounds: every Ghost Knights theme and its home-page card) are Apple's official "Download on the App Store" badges (en-us), used unmodified as Apple's marketing guidelines require: at least 40px tall, with clear space around it, and Apple's trademark notice in the footer. To refresh it:
 
     curl -sSL -o assets/img/badges/app-store.svg https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us
+    curl -sSL -o assets/img/badges/app-store-white.svg https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/white/en-us
 
 Don't add a Google Play badge until the app is live there; Google's badge must link to a published listing.
