@@ -1,0 +1,66 @@
+# Xaghoul — studio website
+
+The static website of Xaghoul, a one-person game studio: the studio's home, a page for
+each game, each game's support and privacy pages (the URLs the App Store and Google Play
+listings point to), a support hub and a press kit. Served by GitHub Pages at
+**https://zaghaghi.github.io/xaghoul-game-studio/** until a custom domain is set.
+
+No framework and no dependencies: plain HTML, one stylesheet, one small script, and a
+build step in standard-library Python that wraps each page in the shared header and footer.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `src/` | **Edit here.** Each page's body, with its title, description and theme in a comment at the top. |
+| `tools/build.py` | Builds `src/**/*.html` into the same paths at the root, and `sitemap.xml`. |
+| `tools/import-media.sh` | Copies and compresses screenshots, icons, videos and press-kit ZIPs from the game repos. |
+| `tools/legacy-redirects/` | Redirect pages for the two old support sites (see its README). |
+| `assets/css/site.css` | All styles. `.t-spore` and `.t-ghost` give each game's pages its own palette and typeface. |
+| `assets/js/site.js` | Screenshot lightbox, Ghost Knights theme switcher. The pages work without it. |
+| `assets/fonts/` | Atkinson Hyperlegible, Luckiest Guy, Jersey 15 (licences beside them). |
+| `spore-and-skog/`, `ghost-knights/` | Each game's built pages and its `media/`. |
+| `.github/ISSUE_TEMPLATE/` | The bug-report forms the support pages link to. |
+| `*.html` at the root and in the game folders | **Built output**: don't edit, it's overwritten. Commit it: Pages serves it. |
+
+## Work on it
+
+```bash
+python3 tools/build.py --check     # build, and check every local link
+python3 -m http.server 8000        # then open http://localhost:8000
+```
+
+After a game release, refresh its media and rebuild:
+
+```bash
+tools/import-media.sh              # needs cwebp, ffmpeg (brew install webp ffmpeg)
+python3 tools/build.py --check
+```
+
+When Ghost Knights reaches Google Play, replace the "Coming soon to Google Play" button
+in `src/ghost-knights/index.html` with a link to
+`https://play.google.com/store/apps/details?id=com.xaghoul.games.ghostknights`, and
+update "Android in testing" across `src/`: `grep -rn "testing\|soon" src`.
+
+## Deploy (once)
+
+1. Push this folder to a **public** GitHub repo named `xaghoul-game-studio`. The support
+   pages' bug-report links point to that repo's issues; if you name it differently,
+   `grep -rn xaghoul-game-studio src .github` and rebuild.
+2. Repo → Settings → Pages: *Deploy from a branch*, `main`, `/ (root)`.
+3. At your domain registrar, point the domain at GitHub Pages:
+   - the apex domain: four `A` records to `185.199.108.153`, `185.199.109.153`,
+     `185.199.110.153`, `185.199.111.153` (and `AAAA` to `2606:50c0:8000::153`,
+     `…8001::153`, `…8002::153`, `…8003::153`)
+   - `www`: a `CNAME` record to `zaghaghi.github.io`
+4. Settings → Pages → Custom domain: your domain, wait for the DNS check, then tick
+   **Enforce HTTPS**. Verifying the domain on your GitHub account (Settings → Pages →
+   Verified domains) stops anyone else from claiming it on Pages.
+5. Create the labels `spore-and-skog` and `ghost-knights` in the repo's Issues, so the
+   bug-report forms label what they file.
+6. Point the old support sites at the new pages: `tools/legacy-redirects/README.md`.
+
+**Setting the domain** (say `example.com`): `echo example.com > CNAME`, put the domain in
+`robots.txt` (and drop the `/xaghoul-game-studio` prefix there),
+`.github/ISSUE_TEMPLATE/config.yml` and `tools/legacy-redirects/`, rebuild (canonical and
+share URLs follow `CNAME`), push, then do steps 3 and 4 above.

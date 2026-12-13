@@ -1,0 +1,38 @@
+name: Ghost Knights problem
+description: Something in Ghost Knights doesn't work, or a question about it.
+title: "[Ghost Knights] "
+labels: ["ghost-knights"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for writing. Issues are public, so please leave out personal details.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Device
+      options:
+        - iPhone
+        - iPad
+        - Mac
+        - Android
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Model and system version
+      placeholder: iPhone 17, iOS 26.1, or Galaxy A52s, Android 14
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Game version
+      description: In the App Store or Google Play page, or the game's Settings.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did just before, what you expected, and what happened instead. A screenshot or screen recording helps a lot.
+    validations:
+      required: true

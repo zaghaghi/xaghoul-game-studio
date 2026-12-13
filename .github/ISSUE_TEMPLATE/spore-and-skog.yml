@@ -1,0 +1,37 @@
+name: Spore & Skog problem
+description: Something in Spore & Skog doesn't work, or a question about it.
+title: "[Spore & Skog] "
+labels: ["spore-and-skog"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for writing. Issues are public, so please leave out personal details.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Device
+      options:
+        - iPhone
+        - iPad
+        - Mac
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Model and system version
+      placeholder: iPhone 15, iOS 26.1
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Game version
+      description: In the App Store or Google Play page, or the game's Settings.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did just before, what you expected, and what happened instead. A screenshot or screen recording helps a lot.
+    validations:
+      required: true

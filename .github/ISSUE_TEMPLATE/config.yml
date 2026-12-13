@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Spore & Skog help
+    url: https://zaghaghi.github.io/xaghoul-game-studio/spore-and-skog/support.html
+    about: Rules, controls and common questions.
+  - name: Ghost Knights help
+    url: https://zaghaghi.github.io/xaghoul-game-studio/ghost-knights/support.html
+    about: Rules, modes, themes and common questions.
