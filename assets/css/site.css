@@ -6,6 +6,7 @@
 @font-face { font-family: "Atkinson"; src: url("../fonts/AtkinsonHyperlegible-Bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
 @font-face { font-family: "Luckiest"; src: url("../fonts/LuckiestGuy-Regular.ttf") format("truetype"); font-display: swap; }
 @font-face { font-family: "Jersey"; src: url("../fonts/Jersey15-Regular.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "Spectral"; src: url("../fonts/Spectral-SemiBold.ttf") format("truetype"); font-weight: 600; font-display: swap; }
 
 :root {
   --ink: #161514;
@@ -154,6 +155,17 @@ p { margin: 0 0 1em; }
 .card-ghost h3 { font-family: "Jersey", monospace; font-weight: 400; font-size: 2.5rem; letter-spacing: .02em; text-transform: uppercase; }
 .card-ghost .btn:not(.ghost) { background: #db2121; border-color: #db2121; color: #fff; }
 
+.card-lucid { background: #0c0e12; color: #e8e6e1; }
+.card-lucid h3 { font-family: "Spectral", serif; font-weight: 600; font-size: 2.3rem; }
+.card-lucid .btn:not(.ghost) { background: #e8b766; border-color: #e8b766; color: #0c0e12; }
+.card-lucid .tag { max-width: 40ch; }
+@media (min-width: 761px) {
+  .game-card.wide { flex-direction: row; }
+  .game-card.wide .art { flex: 0 0 56%; aspect-ratio: 16 / 9; border-bottom: 0; }
+  .game-card.wide .body { justify-content: center; padding: 2rem 2.2rem; }
+  .game-card.wide .btns { margin-top: 0; }
+}
+
 .pillars { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 1rem; list-style: none; padding: 0; margin: 0; }
 .pillars li { background: var(--bone); border: 2px solid var(--line); border-radius: var(--radius); padding: 1.3rem 1.3rem 1.1rem; }
 .pillars b { display: block; font-size: 1.1rem; margin-bottom: .25em; }
@@ -215,6 +227,11 @@ details.faq > div > :last-child { margin-bottom: 0; }
 
 .media-frame { border: 3px solid var(--ink); border-radius: 18px; overflow: hidden; background: #000; box-shadow: 8px 8px 0 var(--ink); }
 .media-frame video { width: 100%; }
+.yt { display: block; position: relative; width: 100%; aspect-ratio: 16 / 9; border: 0; }
+.yt img { width: 100%; height: 100%; object-fit: cover; }
+.yt svg { position: absolute; inset: 0; margin: auto; width: 76px; height: 76px; padding: 14px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); transition: transform .15s ease; }
+.yt:hover svg { transform: scale(1.08); }
+a.yt:focus-visible { outline-offset: -6px; }
 button.media-frame.zoom { padding: 0; cursor: zoom-in; display: block; width: 100%; font: inherit; }
 
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2rem, 5vw, 4rem); align-items: center; }
@@ -349,3 +366,27 @@ dialog.lightbox .close { position: fixed; top: 14px; right: 18px; background: #f
 .themes .sw span:nth-child(3) { background: var(--s-red); }
 
 .t-ghost .cast small, .t-ghost .eyebrow { color: color-mix(in srgb, var(--g-red) 75%, var(--g-bone)); }
+
+/* =========================================================
+   Lucid Protocol: a dark room, pale words, one amber lamp
+   ========================================================= */
+.t-lucid {
+  --ink: #e8e6e1;
+  --paper: #0c0e12;
+  --bone: #14171c;
+  --muted: #a9aeb5;
+  --line: #2b3038;
+  --accent: #e8b766;
+  --accent-text: #e8b766;
+  --accent-ink: #0c0e12;
+  --display: "Spectral", Georgia, serif;
+  --display-weight: 600;
+  --display-track: -.01em;
+  --radius: 10px;
+  color-scheme: dark;
+  background: radial-gradient(ellipse 90% 700px at 50% 60px, #1a1e24 0%, #0c0e12 100%) no-repeat #0c0e12;
+}
+.t-lucid .site-header, .t-lucid .site-footer { background: #07080a; }
+.t-lucid .media-frame, .t-lucid .gallery button, .t-lucid .steps li, .t-lucid .factbox { border-color: var(--line); border-width: 2px; box-shadow: none; }
+.t-lucid .media-frame { scroll-margin-top: 90px; }
+.t-lucid .steps li::before { border-color: var(--paper); }

@@ -9,7 +9,7 @@ A page in src/ starts with a comment of `key: value` lines, then its body:
     <!--
     title: Ghost Knights — Support
     description: Rules, controls and common questions.
-    theme: ghost              (spore | ghost | empty for the studio look)
+    theme: ghost              (spore | ghost | lucid | empty for the studio look)
     nav: support              (games | press | about | support: the item marked current)
     image: ghost-knights/media/og.png
     -->
@@ -68,6 +68,7 @@ def footer(root: str) -> str:
     <div><h4>Games</h4><ul>
       <li><a href="{root}spore-and-skog/">Spore &amp; Skog</a></li>
       <li><a href="{root}ghost-knights/">Ghost Knights</a></li>
+      <li><a href="{root}lucid-protocol/">Lucid Protocol</a> (soon)</li>
     </ul></div>
     <div><h4>Support</h4><ul>
       <li><a href="{root}spore-and-skog/support.html">Spore &amp; Skog help</a></li>

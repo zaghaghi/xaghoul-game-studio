@@ -16,10 +16,10 @@ build step in standard-library Python that wraps each page in the shared header 
 | `tools/build.py` | Builds `src/**/*.html` into the same paths at the root, and `sitemap.xml`. |
 | `tools/import-media.sh` | Copies and compresses screenshots, icons, videos and press-kit ZIPs from the game repos. |
 | `tools/legacy-redirects/` | Redirect pages for the two old support sites (see its README). |
-| `assets/css/site.css` | All styles. `.t-spore` and `.t-ghost` give each game's pages its own palette and typeface. |
+| `assets/css/site.css` | All styles. `.t-spore`, `.t-ghost` and `.t-lucid` give each game's pages its own palette and typeface. |
 | `assets/js/site.js` | Screenshot lightbox, Ghost Knights theme switcher. The pages work without it. |
-| `assets/fonts/` | Atkinson Hyperlegible, Luckiest Guy, Jersey 15 (licences beside them). |
-| `spore-and-skog/`, `ghost-knights/` | Each game's built pages and its `media/`. |
+| `assets/fonts/` | Atkinson Hyperlegible, Luckiest Guy, Jersey 15, Spectral (licences beside them). |
+| `spore-and-skog/`, `ghost-knights/`, `lucid-protocol/` | Each game's built pages and its `media/`. |
 | `.github/ISSUE_TEMPLATE/` | The bug-report forms the support pages link to. |
 | `*.html` at the root and in the game folders | **Built output**: don't edit, it's overwritten. Commit it: Pages serves it. |
 
@@ -41,6 +41,10 @@ When Ghost Knights reaches Google Play, replace the "Coming soon to Google Play"
 in `src/ghost-knights/index.html` with a link to
 `https://play.google.com/store/apps/details?id=com.xaghoul.games.ghostknights`, and
 update "Android in testing" across `src/`: `grep -rn "testing\|soon" src`.
+
+When Lucid Protocol is released, move its card in `src/index.html` down to "Out now", add its
+store badge, support and privacy pages and press section, and update "soon" and "coming":
+`grep -rniE "coming|soon" src tools/build.py`. Its media is not in `import-media.sh` yet.
 
 ## Deploy (once)
 

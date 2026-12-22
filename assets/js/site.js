@@ -43,5 +43,25 @@
   apply(saved);
 })();
 
+// Trailers: a picture that becomes the YouTube player when pressed, so YouTube is not
+// contacted before that. Without this file it is a link to the video.
+document.querySelectorAll("[data-youtube]").forEach((a) => a.addEventListener("click", (e) => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+  e.preventDefault();
+  const f = document.createElement("iframe");
+  f.className = "yt";
+  f.src = `https://www.youtube-nocookie.com/embed/${a.dataset.youtube}?autoplay=1&rel=0&playsinline=1`;
+  f.title = a.dataset.title;
+  f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+  f.allowFullscreen = true;
+  f.referrerPolicy = "strict-origin-when-cross-origin";
+  a.replaceWith(f);
+  f.focus();
+}));
+// "Watch the trailer" goes to it and starts it.
+document.querySelectorAll("[data-play]").forEach((b) => b.addEventListener("click", () => {
+  document.querySelector(b.getAttribute("href") + " [data-youtube]")?.click();
+}));
+
 // Footer year.
 document.querySelectorAll("[data-year]").forEach((el) => (el.textContent = new Date().getFullYear()));
