@@ -1,0 +1,37 @@
+name: Lucid Protocol problem
+description: Something in Lucid Protocol doesn't work, or a question about it.
+title: "[Lucid Protocol] "
+labels: ["lucid-protocol"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for writing. Issues are public, so please leave out personal details.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Device
+      options:
+        - iPhone
+        - iPad
+        - Mac
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Model and system version
+      placeholder: iPhone 17, iOS 26.1
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Game version
+      description: In the App Store page.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did just before, what you expected, and what happened instead. A screenshot or screen recording helps a lot.
+    validations:
+      required: true

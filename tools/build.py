@@ -73,6 +73,7 @@ def footer(root: str) -> str:
     <div><h4>Support</h4><ul>
       <li><a href="{root}spore-and-skog/support.html">Spore &amp; Skog help</a></li>
       <li><a href="{root}ghost-knights/support.html">Ghost Knights help</a></li>
+      <li><a href="{root}lucid-protocol/support.html">Lucid Protocol help</a></li>
       <li><a href="{root}support/">Report a problem</a></li>
     </ul></div>
     <div><h4>Studio</h4><ul>
