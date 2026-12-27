@@ -33,17 +33,16 @@
       <span class="eyebrow">Coming 1 January 2027</span>
       <h1>Lucid Protocol</h1>
       <p class="lede">Grandma has started to forget. Under her bed there is a strange device, and a notebook with the rules of something she called the Lucid Protocol.</p>
-      <p>Go into a sleeping mind. Break the Nightmares, take the Memories, and wake up before your Lucidity runs out.</p>
+      <p>Go into a sleeping mind. Break the Nightmares, take the Memories, and unplug before your Lucidity runs out.</p>
       <div class="btns" style="margin-top:1.6rem">
         <a class="btn" href="#trailer" data-play>Watch the trailer</a>
         <a class="btn ghost" href="#play">How it plays</a>
       </div>
     </div>
     <div class="media-frame" id="trailer">
-      <a class="yt" href="https://youtu.be/wVC-0QEUhHU" data-youtube="wVC-0QEUhHU" data-title="Lucid Protocol trailer" aria-label="Play the Lucid Protocol trailer (YouTube)">
-        <img src="media/art.webp" width="1920" height="1280" alt="">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>
-      </a>
+      <video id="film" controls playsinline preload="none" poster="media/trailer-poster.webp" width="1920" height="1080" aria-label="Lucid Protocol trailer">
+        <source src="media/trailer.mp4" type="video/mp4">
+      </video>
     </div>
   </div>
 </section>
@@ -54,11 +53,11 @@
     <h2>Hit hard enough. Not harder.</h2>
     <ol class="steps">
       <li><b>Open a Nightmare</b>The device closes over it: a wheel of six emotions, and the charges you have left.</li>
-      <li><b>Load your charges</b>Combine emotions for a stronger hit, and look for the one it is weak to.</li>
-      <li><b>Don’t spill</b>Hit much harder than you need to, and the Memories beside it break too.</li>
-      <li><b>Take the Memory</b>Nightmares touching a Memory raise its price. Break them first, or pay in Lucidity.</li>
+      <li><b>Combine your charges</b>Neighbours on the wheel count twice, opposites three times. The emotion in its eyes counts double.</li>
+      <li><b>Take the Memory</b>You can’t reach one while a Nightmare touches it. Break them all, and it is yours.</li>
+      <li><b>Don’t spill</b>Hit much too hard and the rest spills over. The Nightmares beside it are hurt, and the Memories break.</li>
     </ol>
-    <p class="lede" style="margin-top:2.5rem;max-width:46ch">Then wake up with what you have, or go one layer deeper.</p>
+    <p class="lede" style="margin-top:2.5rem;max-width:46ch">Then unplug with what you have, or go down a Rift, one layer deeper. The mind remembers what you did to it, every night.</p>
   </div>
 </section>
 
@@ -67,10 +66,12 @@
     <span class="eyebrow">Screenshots</span>
     <h2>Inside the mind</h2>
     <ul class="gallery two">
-      <li><button data-full="media/shots/02-wheel.webp" data-caption="The device over a Nightmare, with two charges loaded"><img src="media/shots/02-wheel.webp" width="1600" height="1000" alt="The device's wheel of six emotions over a Nightmare" loading="lazy"></button></li>
-      <li><button data-full="media/shots/01-board.webp" data-caption="A sleeping mind: Nightmares, Memories and the way to wake up"><img src="media/shots/01-board.webp" width="1600" height="1000" alt="A board of dark cells with glowing Nightmare eyes and lit Memories" loading="lazy"></button></li>
-      <li><button data-full="media/shots/03-memory.webp" data-caption="Taking a Memory costs Lucidity"><img src="media/shots/03-memory.webp" width="1600" height="1000" alt="The device over a Memory of a dog, showing its price" loading="lazy"></button></li>
-      <li><button data-full="media/shots/04-spill.webp" data-caption="A hit too hard, about to spill into the Memories around it"><img src="media/shots/04-spill.webp" width="1600" height="1000" alt="Red light running round a Nightmare as a hit spills over" loading="lazy"></button></li>
+      <li><button data-full="media/shots/01-grandma.webp" data-caption="The story’s pages are drawn by one line of light, in time with Grandma’s tune"><img src="media/shots/01-grandma.webp" width="1600" height="1000" alt="Grandma from behind, drawn in amber lines, beside the first page of the story" loading="lazy"></button></li>
+      <li><button data-full="media/shots/02-wheel.webp" data-caption="The device over a Nightmare: three neighbours on the wheel make a Flow"><img src="media/shots/02-wheel.webp" width="1600" height="1000" alt="The device's wheel of six emotions over a Nightmare, three of them lit" loading="lazy"></button></li>
+      <li><button data-full="media/shots/03-memory.webp" data-caption="With its last Nightmare broken, the Memory can be taken"><img src="media/shots/03-memory.webp" width="1600" height="1000" alt="A pink Memory of a house, ringed in amber light as it is taken" loading="lazy"></button></li>
+      <li><button data-full="media/shots/04-spill.webp" data-caption="Far too strong: what will spill over is shown before you hit"><img src="media/shots/04-spill.webp" width="1600" height="1000" alt="Red and amber light round the cells beside a Nightmare, marked as about to break" loading="lazy"></button></li>
+      <li><button data-full="media/shots/05-broken.webp" data-caption="And what it leaves"><img src="media/shots/05-broken.webp" width="1600" height="1000" alt="Broken Memories with “I broke it” and “In pieces” scrawled across them in red" loading="lazy"></button></li>
+      <li><button data-full="media/shots/06-ilse.webp" data-caption="Six friends, eight nights each"><img src="media/shots/06-ilse.webp" width="1600" height="1000" alt="Ilse asleep on a couch, wired to the device, drawn in amber and blue lines" loading="lazy"></button></li>
     </ul>
   </div>
 </section>
@@ -81,8 +82,10 @@
       <span class="eyebrow">What to expect</span>
       <h2>A puzzle game with a dark story.</h2>
       <ul class="features" style="columns:1">
-        <li>A <b>story</b> told night by night, which teaches you the device as you go.</li>
-        <li>Then <b>longer chapters</b>, each in a different mind.</li>
+        <li>A <b>story</b> over four nights in one mind: Grandma’s.</li>
+        <li>Then <b>six chapters</b>. Peri is writing a book, and six friends are asleep for it.</li>
+        <li><b>Anecdotes</b>: minds made from five words, to share with your friends.</li>
+        <li><b>Pictures drawn as you watch</b>, by one line of light, and forgotten again.</li>
         <li><b>Music played live</b> by the game: one tune, a slow waltz, which changes with what is happening.</li>
         <li>No ads, no accounts, no tracking. It works offline.</li>
       </ul>

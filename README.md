@@ -44,7 +44,8 @@ update "Android in testing" across `src/`: `grep -rn "testing\|soon" src`.
 
 When Lucid Protocol is released, move its card in `src/index.html` down to "Out now", add its
 store badge, support and privacy pages and press section, and update "soon" and "coming":
-`grep -rniE "coming|soon" src tools/build.py`. Its media is not in `import-media.sh` yet.
+`grep -rniE "coming|soon" src tools/build.py`. Its media is not in
+`import-media.sh` yet: the trailer is the game repo's `promo/` cut, encoded small for this page.
 
 ## Deploy (once)
 

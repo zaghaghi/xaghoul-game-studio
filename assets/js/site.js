@@ -60,7 +60,9 @@ document.querySelectorAll("[data-youtube]").forEach((a) => a.addEventListener("c
 }));
 // "Watch the trailer" goes to it and starts it.
 document.querySelectorAll("[data-play]").forEach((b) => b.addEventListener("click", () => {
-  document.querySelector(b.getAttribute("href") + " [data-youtube]")?.click();
+  const at = document.querySelector(b.getAttribute("href"));
+  at?.querySelector("[data-youtube]")?.click();
+  at?.querySelector("video")?.play();
 }));
 
 // Footer year.
