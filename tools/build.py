@@ -10,8 +10,9 @@ A page in src/ starts with a comment of `key: value` lines, then its body:
     title: Ghost Knights — Support
     description: Rules, controls and common questions.
     theme: ghost              (spore | ghost | lucid | empty for the studio look)
-    nav: support              (games | press | about | support: the item marked current)
+    nav: support              (games | devlog | press | about | support: the item marked current)
     image: ghost-knights/media/og.png
+    head: <link ...>          (more for the page's <head>, on one line)
     -->
     <main>...</main>
 
@@ -40,6 +41,7 @@ MARK = (
 
 NAV = [
     ("games", "Games", "index.html#games"),
+    ("devlog", "Devlog", "devlog/"),
     ("press", "Press", "press/"),
     ("about", "About", "index.html#about"),
     ("support", "Support", "support/"),
@@ -78,6 +80,7 @@ def footer(root: str) -> str:
     </ul></div>
     <div><h4>Studio</h4><ul>
       <li><a href="{root}index.html#about">About</a></li>
+      <li><a href="{root}devlog/">Devlog</a></li>
       <li><a href="{root}press/">Press kit</a></li>
       <li><a href="{root}privacy.html">Privacy</a></li>
     </ul></div>

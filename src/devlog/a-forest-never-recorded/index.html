@@ -1,0 +1,567 @@
+<!--
+title: A forest never recorded — Xaghoul devlog
+description: Eight forest creatures, synthesized live in plain Rust inside a CPAL audio callback, and wired into a Bevy game. Listen in your browser: the page runs the game's own Rust, compiled to WebAssembly.
+nav: devlog
+image: devlog/a-forest-never-recorded/img/social.png
+head: <link rel="stylesheet" href="style.css"><script type="module" src="app.js"></script>
+-->
+<main id="main" class="forest-log">
+<header class="masthead">
+  <div class="wrap">
+    <p class="kicker"><a href="{{root}}devlog/">Devlog</a> · <a href="{{root}}spore-and-skog/">Spore &amp; Skog</a> · sound</p>
+    <h1>A forest never recorded</h1>
+    <p class="lede">Behind the cards of my game <a href="#the-game">Spore &amp; Skog</a> there is a forest:
+      songbirds, a cuckoo, a woodpecker, a bumblebee, crickets, frogs in the rain, an owl in the fog,
+      ravens. None of them was recorded. Each call is made as it happens, <a class="term" href="#w-sample">sample</a> by sample, by
+      574 lines of plain Rust running inside a <a href="https://github.com/RustAudio/cpal">CPAL</a>
+      <a class="term" href="#w-callback">audio callback</a>, and the game's Bevy systems tell it what weather it is.</p>
+    <p class="lede">This page runs that same Rust, compiled to WebAssembly. Step in.</p>
+    <p class="cta hero-cta">
+      <a class="big quiet" href="https://github.com/zaghaghi/spore-and-skog-dev-log"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>Source on GitHub</a>
+      <a class="big" href="https://xaghoul.itch.io/spore-and-skog">Play on itch.io</a>
+      <a class="big quiet" href="https://testflight.apple.com/join/PXy2phyZ">Join the beta on iPad and Mac</a>
+    </p>
+    <p class="byline">by <a href="https://xaghoul.itch.io">xaghoul</a> · <time datetime="2026-10-17">17 October 2026</time> · Rust, CPAL, Bevy, DSP</p>
+  </div>
+</header>
+
+<div class="wrap">
+
+<section id="forest" class="forest-section">
+  <div class="forest" id="live-forest">
+    <div class="forest-head">
+      <button class="big" data-action="enter">Step into the forest</button>
+      <p class="forest-state" id="forest-state">The forest is quiet until you step in. Headphones help: the creatures are soft, and placed left and right.</p>
+    </div>
+    <div class="weather" role="group" aria-label="The weather">
+      <label class="slider rain"><span>Rain</span><output></output><input type="range" min="0" max="100" value="0" data-weather="0"></label>
+      <label class="slider fog"><span>Fog</span><output></output><input type="range" min="0" max="100" value="0" data-weather="1"></label>
+      <label class="slider mild"><span>Mild</span><output></output><input type="range" min="0" max="100" value="100" data-weather="2"></label>
+      <label class="slider"><span>A call every</span><output></output><input type="range" min="15" max="120" value="35" id="every"></label>
+    </div>
+    <div class="odds" id="odds" aria-label="Who is likely to call next"></div>
+    <canvas class="stream-scope" id="stream-scope" aria-hidden="true"></canvas>
+  </div>
+  <p class="aside">The sliders are what the game sends when the weather over the forests changes. The
+    bars are each creature's odds of calling next under that sky. In the game the creatures sit well
+    under the music; alone here, they're brought up 12 dB.</p>
+</section>
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#live">Made as they call</a></li>
+    <li><a href="#cpal">One stream, one callback</a></li>
+    <li><a href="#tools">Three small tools</a></li>
+    <li><a href="#whistles">Whistles</a></li>
+    <li><a href="#knocks">Knocks and buzzes</a></li>
+    <li><a href="#throats">Throats</a></li>
+    <li><a href="#distance">Near and far</a></li>
+    <li><a href="#who">Who calls, and when</a></li>
+    <li><a href="#bevy">Into Bevy</a></li>
+    <li><a href="#tests">Testing a forest</a></li>
+    <li><a href="#the-game">The game</a></li>
+    <li><a href="#words">Words used here</a></li>
+    <li><a href="#read-more">Read more</a></li>
+  </ol>
+</nav>
+
+<section id="live">
+  <h2>Made as they call</h2>
+  <p>Most game sounds are clips: a buffer made once (recorded, or rendered at start-up) and played
+    back when it's needed. A forest doesn't work that way. A cuckoo that calls exactly the same
+    three times in a row stops being a cuckoo and starts being a sound effect.</p>
+  <p>So the creatures in <em>Spore &amp; Skog</em> aren't clips. Every call starts from a handful of
+    dice (its pitch, how many notes, how fast, how far away, left or right) and is then made a sample
+    at a time, on the audio thread, while you hear it. No two are the same, and there is nothing to
+    store: the whole forest is 8 recipes and a little arithmetic per sample.</p>
+  <p>Live synthesis has a cost the clips don't: it runs against the audio deadline. So the forest is
+    kept small. At most 3 creatures call at once, each is a few <a class="term" href="#w-osc">oscillators</a> and <a class="term" href="#w-filter">filters</a>,
+    and they sit well under everything else in the mix.</p>
+  <div class="creatures" id="creatures"></div>
+  <figure class="scope" id="call-scope">
+    <canvas class="wave"></canvas>
+    <canvas class="spec"></canvas>
+    <figcaption><span class="scope-name">Press a creature</span><span class="scope-info"></span></figcaption>
+  </figure>
+  <p class="aside">Each press makes a new call of that creature. Here it is rendered first, so the picture
+    above is exactly what you hear; in the game the same code runs live, inside the callback.</p>
+</section>
+
+<section id="cpal">
+  <h2>One stream, one callback</h2>
+  <p><a href="https://crates.io/crates/cpal">CPAL</a> is Rust's cross-platform audio output: CoreAudio,
+    WASAPI, ALSA, Web Audio. It does one thing. It opens a stream and keeps calling your closure with
+    an empty buffer to fill, a few milliseconds' worth at a time, on a real-time thread. Miss the
+    deadline and you hear a click.</p>
+  <p>The game opens exactly one stream and puts a small mixer, the desk, in its callback. The rest
+    of the game never touches the desk's state; it sends it commands over a channel, and the desk
+    reads them at the start of each buffer. Last in its chain is a <a class="term" href="#w-limiter">soft
+    limiter</a>, so a pile-up of calls never clips.</p>
+  <p>Opening the stream is the usual CPAL routine (host, device, config), with one generic function
+    so the same desk can feed whatever sample format the device wants. It's all in
+    <a href="https://github.com/zaghaghi/spore-and-skog-dev-log/blob/main/forest/src/desk.rs"><code>desk.rs</code></a> and
+    <a href="https://github.com/zaghaghi/spore-and-skog-dev-log/blob/main/forest/src/device.rs"><code>device.rs</code></a>, and with those a forest is
+    <a href="https://github.com/zaghaghi/spore-and-skog-dev-log/blob/main/examples/forest-cpal/src/main.rs">a short program</a> with no game around it at
+    all: open the stream, tell it the weather, listen.</p>
+</section>
+
+<section id="tools">
+  <h2>Three small tools</h2>
+  <p>Every creature is made from the same three things. First, <a class="term" href="#w-noise">noise</a>: a <a href="https://www.jstatsoft.org/article/view/v008i14">xorshift</a> generator, seeded,
+    so the forest is the same every time the game starts, and with helpers for the dice.</p>
+  <p>Second, a filter. Birds are mostly pure tones, but a woodpecker's knock, a bee's body, a frog's
+    throat and a raven's croak are all <em>something buzzing through a <a class="term" href="#w-filter">resonance</a></em>. The tool for that
+    is a <a class="term" href="#w-svf">state-variable filter</a>, here in its "topology-preserving" form: stable when its frequency
+    sweeps, cheap, and with a low-pass and a band-pass out of the same two lines of state. Its
+    coefficients are Andrew Simper's
+    (<a href="https://cytomic.com/files/dsp/SvfLinearTrapOptimised2.pdf">Cytomic, 2013</a>), from the
+    method Vadim Zavalishin sets out in <em>The Art of VA Filter Design</em>.</p>
+  <figure class="demo" data-demo="svf"><h3>Try it: noise through the filter</h3></figure>
+  <p>Third, a shape in time. Real calls don't switch on and off; they swell and fade. One smooth bump,
+    a <a class="term" href="#w-smoothstep">smoothstep</a> up and down, shapes nearly every note in the forest:</p>
+  <div class="split">
+    <details class="code"><summary><span class="code-what">The bump, in Rust</span><span class="code-meta">Rust · 11 lines</span></summary><div class="code-body"><p class="code-file"><a href="https://github.com/zaghaghi/spore-and-skog-dev-log/blob/main/forest/src/wildlife.rs">forest/src/wildlife.rs</a></p><pre><code><span class="c">/// A smooth bump over `0..len`, rising and falling over `edge`.</span>
+<span class="k">pub</span> <span class="k">fn</span> window(t: <span class="t">f32</span>, len: <span class="t">f32</span>, edge: <span class="t">f32</span>) -&gt; <span class="t">f32</span> {
+    <span class="k">if</span> t &lt; <span class="n">0.0</span> || t &gt; len {
+        <span class="k">return</span> <span class="n">0.0</span>;
+    }
+    <span class="k">let</span> e = edge.min(len / <span class="n">2.0</span>).max(<span class="n">1e-4</span>);
+    <span class="k">let</span> up = (t / e).min(<span class="n">1.0</span>);
+    <span class="k">let</span> down = ((len - t) / e).min(<span class="n">1.0</span>);
+    <span class="k">let</span> w = up.min(down);
+    w * w * (<span class="n">3.0</span> - <span class="n">2.0</span> * w)
+}</code></pre></div></details>
+    <figure class="plot"><svg id="bump-plot" viewBox="0 0 220 140" role="img" aria-label="The bump: rising smoothly, flat, then falling smoothly."></svg>
+      <figcaption>window(t, 1, 0.3)</figcaption></figure>
+  </div>
+  <p>If you know synthesizers, this is an <a class="term" href="#w-envelope">attack–hold–release envelope</a> with its corners rounded: it rises over <code>edge</code>,
+    holds at full, and falls over <code>edge</code>, all within a length fixed when the call begins.
+    Unlike an ADSR there is no separate decay to a sustain level, and nothing waits for a key to be
+    let go: a creature's call is a gesture of known length, not a note someone holds. In signal
+    processing terms it is a tapered window, of the same family as a
+    <a href="https://en.wikipedia.org/wiki/Window_function#Tukey_window">Tukey window</a>.</p>
+  <p>With those three, every creature is the same four steps: a <b>source</b> (a tone, a buzz, a
+    click, noise), a <b>shape in time</b> (when it sounds and how it swells), a <b>filter</b> that
+    colours it, and a <b>place</b> in the forest, near or far, left or right. The dice for all four
+    are rolled once, when a call begins; then the sound is made a sample at a time. The rest of this
+    page is eight such recipes.</p>
+</section>
+
+<section id="whistles">
+  <h2>Whistles: songbird, cuckoo, owl</h2>
+  <p>The three that sing share one engine: a list of notes, each a sweep from one pitch to another,
+    played by a single sine. What makes them different is the notes they roll. A songbird throws a
+    quick phrase of short sweeps around one high pitch. The cuckoo calls its falling third, two to
+    four times, always from a little way off. The tawny owl, the fog's creature, calls its
+    "hoooo …… hu, hu-hu-hoooo".</p>
+  <p>Each also has its own timbre. The songbird is a bare sine in an arch. The cuckoo adds a touch of
+    its octave. The owl breathes, with noise through the filter tuned to its octave, and its last note
+    quavers as it starts.</p>
+  <figure class="recipes" aria-label="The whistles' recipes">
+    <div class="recipe recipe-head" aria-hidden="true"><b class="recipe-name"></b><ol><li data-step="Source">Source</li><li data-step="Shape in time">Shape in time</li><li data-step="Filter">Filter</li><li data-step="Place">Place</li></ol></div>
+    <div class="recipe"><b class="recipe-name">Songbird</b><ol><li data-step="Source">a sine, sweeping up or down 400–1300 Hz from 2.6–4.2 kHz</li><li data-step="Shape in time">2 to 6 quick notes, each an arch</li><li data-step="Filter">none: a bare tone</li><li data-step="Place">near or far, left or right</li></ol></div>
+    <div class="recipe"><b class="recipe-name">Cuckoo</b><ol><li data-step="Source">a sine at 600–700 Hz, with a touch of its octave</li><li data-step="Shape in time">&quot;cu-ckoo&quot;, a falling third, 2 to 4 times</li><li data-step="Filter">none</li><li data-step="Place">always a little way off</li></ol></div>
+    <div class="recipe"><b class="recipe-name">Tawny owl</b><ol><li data-step="Source">a sine at 380–440 Hz, and breath</li><li data-step="Shape in time">&quot;hoooo … hu, hu-hu-hoooo&quot;, the last note quavering</li><li data-step="Filter">breath through a band an octave up</li><li data-step="Place">further off, in the fog</li></ol></div>
+  </figure>
+  <details class="code"><summary><span class="code-what">The three voices, in Rust</span><span class="code-meta">Rust · 25 lines</span></summary><div class="code-body"><p class="code-file"><a href="https://github.com/zaghaghi/spore-and-skog-dev-log/blob/main/forest/src/wildlife.rs">forest/src/wildlife.rs</a></p><pre><code><span class="t">Kind</span>::<span class="t">Song</span> | <span class="t">Kind</span>::<span class="t">Cuckoo</span> | <span class="t">Kind</span>::<span class="t">Owl</span> =&gt; {
+    <span class="k">let</span> <span class="t">Some</span>(&amp;(start, len, from, to)) =
+        <span class="k">self</span>.notes.iter().find(|n| t &gt;= n.<span class="n">0</span> &amp;&amp; t &lt; n.<span class="n">0</span> + n.<span class="n">1</span>)
+    <span class="k">else</span> {
+        <span class="k">return</span> <span class="t">Some</span>([<span class="n">0.0</span>; <span class="n">2</span>]);
+    };
+    <span class="k">let</span> u = (t - start) / len;
+    <span class="k">let</span> hz = from + (to - from) * u;
+    <span class="k">self</span>.phase = (<span class="k">self</span>.phase + hz * dt).fract();
+    <span class="k">let</span> p = <span class="k">self</span>.phase * <span class="t">TAU</span>;
+    <span class="k">match</span> <span class="k">self</span>.kind {
+        <span class="t">Kind</span>::<span class="t">Song</span> =&gt; p.sin() * (u * <span class="t">PI</span>).sin(),
+        <span class="t">Kind</span>::<span class="t">Cuckoo</span> =&gt; (p.sin() + <span class="n">0.18</span> * (<span class="n">2.0</span> * p).sin()) * window(u, <span class="n">1.0</span>, <span class="n">0.18</span>),
+        _ =&gt; {
+            <span class="c">// The owl's last note quavers at its start.</span>
+            <span class="k">let</span> quaver = <span class="k">if</span> start &gt; <span class="n">1.5</span> {
+                <span class="n">1.0</span> - <span class="n">0.6</span> * (<span class="n">1.0</span> - u).powi(<span class="n">3</span>) * (<span class="n">0.5</span> + <span class="n">0.5</span> * (t * <span class="n">2.0</span> * <span class="t">TAU</span> * <span class="n">6.0</span>).sin())
+            } <span class="k">else</span> {
+                <span class="n">1.0</span>
+            };
+            <span class="k">let</span> breath = <span class="k">self</span>.air.next(noise.next(), hz * <span class="n">2.0</span>, <span class="n">2.0</span>, rate).<span class="n">1</span> * <span class="n">0.25</span>;
+            (p.sin() + breath) * window(u, <span class="n">1.0</span>, <span class="n">0.3</span>) * quaver
+        }
+    }
+}</code></pre></div></details>
+  <div class="cue-row" data-kinds="Song Cuckoo Owl"></div>
+</section>
+
+<section id="knocks">
+  <h2>Knocks and buzzes: woodpecker, bumblebee, crickets</h2>
+  <p>A woodpecker's roll is a train of knocks, each a burst of filtered noise with a ring of the dead
+    wood's pitch, coming slightly faster as it goes and dying away.</p>
+  <p>The bumblebee is the one creature that moves: it crosses from one side to the other, and its buzz
+    (a <a class="term" href="#w-saw">sawtooth</a> through the filter's low-pass) falls a little in pitch as it passes (<a class="term" href="#w-doppler">the Doppler effect</a>), the way a passing
+    car's does.</p>
+  <p>Crickets are a high tone gated into chirps of three quick pulses, a few times a second.</p>
+  <figure class="recipes" aria-label="The knocks' and buzzes' recipes">
+    <div class="recipe recipe-head" aria-hidden="true"><b class="recipe-name"></b><ol><li data-step="Source">Source</li><li data-step="Shape in time">Shape in time</li><li data-step="Filter">Filter</li><li data-step="Place">Place</li></ol></div>
+    <div class="recipe"><b class="recipe-name">Woodpecker</b><ol><li data-step="Source">a click of noise, and a 600–900 Hz ring of dead wood</li><li data-step="Shape in time">12 to 22 knocks, 15–22 a second, quickening and fading</li><li data-step="Filter">the click through a band at 1.6 kHz</li><li data-step="Place">near or far, left or right</li></ol></div>
+    <div class="recipe"><b class="recipe-name">Bumblebee</b><ol><li data-step="Source">a sawtooth at 140–190 Hz, with a slow vibrato</li><li data-step="Shape in time">swells over 2–3.4 s, its pitch falling as it passes</li><li data-step="Filter">a low-pass at 700 Hz</li><li data-step="Place">close, crossing from one side to the other</li></ol></div>
+    <div class="recipe"><b class="recipe-name">Crickets</b><ol><li data-step="Source">a pure tone at 4.1–4.7 kHz</li><li data-step="Shape in time">chirps of 3 pulses, about 3 a second, for 2.5–4 s</li><li data-step="Filter">none</li><li data-step="Place">near or far, left or right</li></ol></div>
+  </figure>
+  <p class="aside">All eight recipes are in <a href="https://github.com/zaghaghi/spore-and-skog-dev-log/blob/main/forest/src/wildlife.rs"><code>wildlife.rs</code></a>:
+    the dice in <code>Call::new</code>, the sound in <code>Call::next</code>.</p>
+  <div class="cue-row" data-kinds="Woodpecker Bee Crickets"></div>
+</section>
+
+<section id="throats">
+  <h2>Throats: frog and raven</h2>
+  <p>These two are made the way voices are: <a class="term" href="#w-source-filter">a source and a filter</a>. A frog's croak is a train of
+    clicks (<a class="term" href="#w-glottal">glottal pulses</a>, 26 to 38 a second) each ringing a narrow resonance for the throat and a
+    broader one an octave down for the chest. Nothing in it is a tone; the pitch you hear is the
+    resonance.</p>
+  <p>The raven took the longest. Shaping a voice like the frog's, with pulses, <a class="term" href="#w-jitter">jitter</a> and the
+    pitch slipping to half itself, kept sounding like a duck, or a kazoo. What finally worked is a
+    synthesizer patch, from <a href="https://www.reddit.com/r/synthrecipes/comments/lt10s5/can_anyone_explain_how_to_achieve_a_synthetic/">a
+    reply on r/synthrecipes</a>, checked against <a href="https://www.youtube.com/watch?v=ePgdB5MqDxU">a
+    recording of real ravens</a>: a low sawtooth (about 110 Hz) <a class="term" href="#w-pitch-env">thrown up a fifth</a> in 15 ms and
+    falling back over 150 ms, chopped by a fast, nearly square <a class="term" href="#w-tremolo">tremolo</a>, 55 times a second, the way
+    a raven's throat flutters, its rate wavering so it never ticks like a machine. Then a strong
+    "ah" <a class="term" href="#w-formant">formant</a> at 1 kHz, a nasal edge just above it, and a lift at 2.5 to 4 kHz.</p>
+  <figure class="recipes" aria-label="The throats' recipes">
+    <div class="recipe recipe-head" aria-hidden="true"><b class="recipe-name"></b><ol><li data-step="Source">Source</li><li data-step="Shape in time">Shape in time</li><li data-step="Filter">Filter</li><li data-step="Place">Place</li></ol></div>
+    <div class="recipe"><b class="recipe-name">Frog</b><ol><li data-step="Source">clicks: glottal pulses, 26–38 a second</li><li data-step="Shape in time">2 to 4 croaks, a third of a second each</li><li data-step="Filter">a narrow throat at 380–520 Hz, a broad chest an octave down</li><li data-step="Place">near or far, left or right</li></ol></div>
+    <div class="recipe"><b class="recipe-name">Raven</b><ol><li data-step="Source">a sawtooth near 110 Hz, thrown up a fifth and falling back</li><li data-step="Shape in time">1 to 3 croaks of 0.4 s, chopped by a 55 Hz tremolo</li><li data-step="Filter">&quot;ah&quot; at 1 kHz, a nasal edge at 1.5 kHz, a lift at 2.5–4 kHz</li><li data-step="Place">near or far, left or right</li></ol></div>
+  </figure>
+  <details class="code"><summary><span class="code-what">The raven, in Rust</span><span class="code-meta">Rust · 32 lines</span></summary><div class="code-body"><p class="code-file"><a href="https://github.com/zaghaghi/spore-and-skog-dev-log/blob/main/forest/src/wildlife.rs">forest/src/wildlife.rs</a></p><pre><code><span class="t">Kind</span>::<span class="t">Raven</span> =&gt; {
+    <span class="k">let</span> croak = (t / <span class="t">RAVEN_GAP</span>).floor();
+    <span class="k">let</span> local = t - croak * <span class="t">RAVEN_GAP</span>;
+    <span class="k">if</span> croak &gt;= <span class="k">self</span>.count || local &gt; <span class="t">RAVEN_CROAK</span> {
+        <span class="n">0.0</span>
+    } <span class="k">else</span> {
+        <span class="c">// The pitch thrown up a fifth in 15 ms, then falling back</span>
+        <span class="c">// over the next 150 ms; nothing held.</span>
+        <span class="k">let</span> throw = <span class="k">if</span> local &lt; <span class="n">0.015</span> {
+            local / <span class="n">0.015</span>
+        } <span class="k">else</span> {
+            (-(local - <span class="n">0.015</span>) / <span class="n">0.15</span>).exp()
+        };
+        <span class="k">let</span> hz = <span class="k">self</span>.pitch * <span class="n">2f32</span>.powf(<span class="n">7.0</span> * throw / <span class="n">12.0</span>);
+        <span class="k">self</span>.phase = (<span class="k">self</span>.phase + hz * dt).fract();
+        <span class="k">let</span> saw = <span class="n">2.0</span> * <span class="k">self</span>.phase - <span class="n">1.0</span>;
+        <span class="c">// The throat: a fast tremolo, 55 times a second and nearly</span>
+        <span class="c">// square, its rate wavering a little so it never ticks.</span>
+        <span class="k">let</span> waver =
+            (<span class="k">self</span>.waver.next(noise.next(), <span class="n">6.0</span>, <span class="n">0.7</span>, rate).<span class="n">0</span> * <span class="n">40.0</span>).clamp(-<span class="n">1.0</span>, <span class="n">1.0</span>);
+        <span class="k">self</span>.tremolo = (<span class="k">self</span>.tremolo + <span class="n">55.0</span> * (<span class="n">1.0</span> + <span class="n">0.15</span> * waver) * dt).fract();
+        <span class="k">let</span> square = (<span class="n">2.5</span> * (<span class="k">self</span>.tremolo * <span class="t">TAU</span>).sin()).tanh() / <span class="n">2.5f32</span>.tanh();
+        <span class="k">let</span> src = saw * (<span class="n">1.0</span> - <span class="n">0.8</span> * (<span class="n">0.5</span> - <span class="n">0.5</span> * square));
+        <span class="c">// "Ah" at 1 kHz, a nasal edge at 1.5 kHz, and a lift at</span>
+        <span class="c">// 2.5 to 4 kHz.</span>
+        <span class="k">let</span> ah = <span class="k">self</span>.filter.next(src, <span class="n">1000.0</span>, <span class="n">3.5</span>, rate).<span class="n">1</span>
+            - <span class="k">self</span>.filter2.next(src, <span class="n">1550.0</span>, <span class="n">4.0</span>, rate).<span class="n">1</span> * <span class="n">0.45</span>
+            + <span class="k">self</span>.bright.next(src, <span class="n">3200.0</span>, <span class="n">1.6</span>, rate).<span class="n">1</span> * <span class="n">0.55</span>
+            + src * <span class="n">0.08</span>;
+        ah * window(local, <span class="t">RAVEN_CROAK</span>, <span class="n">0.012</span>) * (<span class="n">1.0</span> - <span class="n">0.5</span> * local / <span class="t">RAVEN_CROAK</span>)
+    }
+}</code></pre></div></details>
+  <div class="cue-row" data-kinds="Frog Raven"></div>
+</section>
+
+<section id="distance">
+  <h2>Near and far</h2>
+  <p>Every call, whatever made it, ends the same way. Each one rolled a distance (<code>dull</code>)
+    when it began: far creatures are low-passed, because air and leaves take the highs first, and
+    quieter. Then an <a class="term" href="#w-pan">equal-power pan</a> puts it left or right, moving if it's the bee.
+    That's the <b>place</b> column in every recipe above.</p>
+</section>
+
+<section id="who">
+  <h2>Who calls, and when</h2>
+  <p>A forest in the rain shouldn't sound like a forest in the sun. Each creature has a habitat: how
+    much it likes rain, fog, mild weather and a clear sky. Frogs love rain, the owl only comes out in
+    fog, bees and crickets want it mild.</p>
+  <p>To choose who calls next, the forest weighs each creature by how well it suits the weather about,
+    with one more rule: whoever just called is four times less likely to call again, so you rarely hear
+    the same creature twice running. (The bars at the top of the page are these weights.)</p>
+  <details class="code"><summary><span class="code-what">Who calls next, in Rust</span><span class="code-meta">Rust · 20 lines</span></summary><div class="code-body"><p class="code-file"><a href="https://github.com/zaghaghi/spore-and-skog-dev-log/blob/main/forest/src/wildlife.rs">forest/src/wildlife.rs</a></p><pre><code><span class="c">/// Which creature calls next: weighted by how well the weather suits it,</span>
+<span class="c">/// and seldom the same one twice running.</span>
+<span class="k">pub</span> <span class="k">fn</span> choose(&amp;<span class="k">mut</span> <span class="k">self</span>) -&gt; <span class="t">Kind</span> {
+    <span class="k">let</span> [rain, fog, mild] = <span class="k">self</span>.levels;
+    <span class="k">let</span> clear = (<span class="n">1.0</span> - rain.max(fog).max(mild)).max(<span class="n">0.0</span>);
+    <span class="k">let</span> suits = [rain, fog, mild, clear];
+    <span class="k">let</span> weights = <span class="t">Kind</span>::<span class="t">ALL</span>.map(|k| {
+        <span class="k">let</span> w: <span class="t">f32</span> = k.habitat().iter().zip(suits).map(|(h, s)| h * s).sum();
+        <span class="k">if</span> <span class="t">Some</span>(k) == <span class="k">self</span>.last { w * <span class="n">0.25</span> } <span class="k">else</span> { w }
+    });
+    <span class="k">let</span> total: <span class="t">f32</span> = weights.iter().sum();
+    <span class="k">let</span> <span class="k">mut</span> pick = <span class="k">self</span>.noise.unit() * total;
+    <span class="k">for</span> (k, w) <span class="k">in</span> <span class="t">Kind</span>::<span class="t">ALL</span>.into_iter().zip(weights) {
+        <span class="k">if</span> pick &lt; w {
+            <span class="k">return</span> k;
+        }
+        pick -= w;
+    }
+    <span class="t">Kind</span>::<span class="t">Song</span>
+}</code></pre></div></details>
+  <p>And when: every frame, a countdown. When it runs out, the next call comes, and the next wait is
+    drawn between a third and nearly twice the mean, so calls neither queue up nor stall.</p>
+  <p>One honest note on the real-time rules: <code>Call::new</code> builds a small list of notes, an
+    allocation on the audio thread. It happens a few times a minute, for a few bytes, and I've let it
+    be. Everything per sample allocates nothing.</p>
+</section>
+
+<section id="bevy">
+  <h2>Into Bevy</h2>
+  <p><em>Spore &amp; Skog</em> is a <a href="https://bevyengine.org">Bevy</a> game, but its sound doesn't
+    use <code>bevy_audio</code>. The audio lives entirely outside the ECS: one CPAL stream, one desk in
+    its callback. Bevy's side is small, and it has three parts.</p>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 760 220" role="img" aria-labelledby="flow-title">
+      <title id="flow-title">Bevy systems call methods on the Sound resource, which sends Commands over a channel to the desk in CPAL's callback on the audio thread, where the wildlife makes each call.</title>
+      <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ink-fill"/></marker></defs>
+      <rect x="12" y="40" width="220" height="140" rx="12" class="box"/>
+      <text x="122" y="68" class="h">Bevy, every frame</text>
+      <text x="122" y="98" class="t">forest system reads</text>
+      <text x="122" y="120" class="t">the weather on the table</text>
+      <text x="122" y="148" class="t">Res&lt;Sound&gt;.wildlife(..)</text>
+      <line x1="236" y1="110" x2="290" y2="110" class="ink" marker-end="url(#arr)"/>
+      <text x="263" y="98" class="s">mpsc</text>
+      <rect x="294" y="62" width="176" height="96" rx="12" class="box accent"/>
+      <text x="382" y="92" class="h">Command</text>
+      <text x="382" y="118" class="t">Wildlife { levels,</text>
+      <text x="382" y="138" class="t">every, gain }</text>
+      <line x1="474" y1="110" x2="512" y2="110" class="ink" marker-end="url(#arr)"/>
+      <rect x="516" y="22" width="232" height="176" rx="12" class="box dashed"/>
+      <text x="632" y="48" class="h">Audio thread</text>
+      <text x="632" y="78" class="t">CPAL data callback</text>
+      <text x="632" y="102" class="t">Desk::render</text>
+      <text x="632" y="126" class="t">Wildlife::next_frame</text>
+      <text x="632" y="150" class="t">≤ 3 calls, made live</text>
+      <text x="632" y="182" class="s">no locks · no waiting</text>
+    </svg>
+    <figcaption>Bevy decides <em>what</em> the forest should be; the audio thread decides each sample.</figcaption>
+  </figure>
+
+  <h3>1. The stream is a non-send resource</h3>
+  <p>A <code>cpal::Stream</code> plays for as long as it lives, and it isn't <code>Send</code>. So it's
+    opened once, in an exclusive start-up system, and kept in the world as a non-send resource. Next
+    to it goes a plain <code>Sound</code> resource holding the channel's sender: that is the only way
+    the rest of the game reaches the audio.</p>
+  <p>The <code>Sound</code> resource is a thin set of methods that each send one command. If there's no
+    audio device (or the game runs muted) the sender is <code>None</code>, and every method quietly
+    does nothing, so no system ever has to ask.</p>
+  <details class="code"><summary><span class="code-what">The game&#x27;s Sound resource, in Rust</span><span class="code-meta">Rust · 15 lines</span></summary><div class="code-body"><p class="code-file"><a href="https://github.com/zaghaghi/spore-and-skog-dev-log/blob/main/excerpts/sound.rs">excerpts/sound.rs</a></p><pre><code><span class="c">/// The creatures about: they suit the weather (rain, fog, mild, 0 to 1</span>
+<span class="c">/// each); one calls every `every` seconds or so (0: none), at `gain`.</span>
+<span class="k">pub</span> <span class="k">fn</span> wildlife(&amp;<span class="k">self</span>, levels: [<span class="t">f32</span>; <span class="n">3</span>], every: <span class="t">f32</span>, gain: <span class="t">f32</span>) {
+    <span class="k">self</span>.send(<span class="t">Command</span>::<span class="t">Wildlife</span> {
+        levels,
+        every,
+        gain,
+    });
+}
+
+<span class="k">fn</span> send(&amp;<span class="k">self</span>, command: <span class="t">Command</span>) {
+    <span class="k">if</span> <span class="k">let</span> <span class="t">Some</span>(desk) = &amp;<span class="k">self</span>.desk {
+        <span class="k">let</span> _ = desk.send(command);
+    }
+}</code></pre></div></details>
+
+  <h3>2. One system decides what the forest sounds like</h3>
+  <p>The interesting part is on the game's side: working out what the forest <em>should</em> be. In
+    <em>Spore &amp; Skog</em> three forests lie on the table, each with weather cards laid over it.
+    This system runs every frame at the table. It takes the weather over all three, or over just one
+    when you lean in to look at that forest's card, in which case the creatures come closer and call
+    more often. It hushes them behind a menu and once the game is over. It sends a command only when
+    something actually changed, remembered in a <code>Local</code>, so the channel carries a handful
+    of messages a game, not sixty a second.</p>
+  <details class="code"><summary><span class="code-what">The game&#x27;s forest system, in Rust</span><span class="code-meta">Rust · 57 lines</span></summary><div class="code-body"><p class="code-file"><a href="https://github.com/zaghaghi/spore-and-skog-dev-log/blob/main/excerpts/hooks.rs">excerpts/hooks.rs</a></p><pre><code><span class="c">/// At the table, a creature calls every this many seconds or so, this loud: the</span>
+<span class="c">/// forest is about, not in the way.</span>
+<span class="k">const</span> <span class="t">TABLE_CALLS</span>: <span class="t">f32</span> = <span class="n">9.0</span>;
+<span class="k">const</span> <span class="t">TABLE_GAIN</span>: <span class="t">f32</span> = <span class="n">0.7</span>;
+<span class="c">/// Looking at a forest card, its creatures call this often, this loud.</span>
+<span class="k">const</span> <span class="t">LOOK_CALLS</span>: <span class="t">f32</span> = <span class="n">3.0</span>;
+<span class="k">const</span> <span class="t">LOOK_GAIN</span>: <span class="t">f32</span> = <span class="n">0.9</span>;
+
+<span class="c">/// The forest heard at the table: its creatures suit the weather set over the</span>
+<span class="c">/// three forests (as the land shows it), and hush behind a menu and once the</span>
+<span class="c">/// game is over. Looking at one forest's card, they are that forest's, and</span>
+<span class="c">/// closer.</span>
+<span class="k">fn</span> forest(
+    app: <span class="t">Res</span>&lt;<span class="t">State</span>&lt;<span class="t">AppState</span>&gt;&gt;,
+    overlay: <span class="t">Res</span>&lt;<span class="t">State</span>&lt;<span class="t">Overlay</span>&gt;&gt;,
+    game: <span class="t">Option</span>&lt;<span class="t">Res</span>&lt;<span class="t">Match</span>&gt;&gt;,
+    shown: <span class="t">Option</span>&lt;<span class="t">Res</span>&lt;<span class="t">Shown</span>&gt;&gt;,
+    peek: <span class="t">Res</span>&lt;<span class="t">Peek</span>&gt;,
+    <span class="k">mut</span> told: <span class="t">Local</span>&lt;<span class="t">Option</span>&lt;([<span class="t">f32</span>; <span class="n">3</span>], <span class="t">bool</span>, <span class="t">bool</span>)&gt;&gt;,
+    sound: <span class="t">Res</span>&lt;<span class="t">Sound</span>&gt;,
+) {
+    <span class="k">let</span> (<span class="t">Some</span>(game), <span class="t">Some</span>(shown)) = (game, shown) <span class="k">else</span> {
+        <span class="k">return</span>;
+    };
+    <span class="k">let</span> looking = <span class="k">match</span> peek.look {
+        <span class="t">Some</span>(<span class="t">Look</span>::<span class="t">Forest</span>(f)) =&gt; shown.state.forests.get(f),
+        _ =&gt; <span class="t">None</span>,
+    };
+    <span class="k">let</span> <span class="k">mut</span> levels = [<span class="n">0.0</span>; <span class="n">3</span>];
+    <span class="k">if</span> <span class="k">let</span> <span class="t">Some</span>(forest) = looking {
+        levels = <span class="k">crate</span>::table::land::amounts(forest);
+    } <span class="k">else</span> {
+        <span class="k">for</span> forest <span class="k">in</span> &amp;shown.state.forests {
+            <span class="k">for</span> (l, a) <span class="k">in</span> levels.iter_mut().zip(<span class="k">crate</span>::table::land::amounts(forest)) {
+                *l += a / <span class="n">3.0</span>;
+            }
+        }
+    }
+    <span class="k">let</span> on = !game.demo &amp;&amp; !shown.state.over &amp;&amp; *overlay.get() == <span class="t">Overlay</span>::<span class="t">None</span>;
+    <span class="k">let</span> close = looking.is_some();
+    <span class="c">// Back at the table, tell it afresh: leaving hushed it.</span>
+    <span class="k">let</span> same = !app.is_changed()
+        &amp;&amp; told.is_some_and(|(was, was_on, was_close)| {
+            was_on == on
+                &amp;&amp; was_close == close
+                &amp;&amp; was.iter().zip(levels).all(|(a, b)| (a - b).abs() &lt; <span class="n">0.01</span>)
+        });
+    <span class="k">if</span> !same {
+        *told = <span class="t">Some</span>((levels, on, close));
+        <span class="k">let</span> (every, gain) = <span class="k">if</span> close {
+            (<span class="t">LOOK_CALLS</span>, <span class="t">LOOK_GAIN</span>)
+        } <span class="k">else</span> {
+            (<span class="t">TABLE_CALLS</span>, <span class="t">TABLE_GAIN</span>)
+        };
+        sound.wildlife(levels, <span class="k">if</span> on { every } <span class="k">else</span> { <span class="n">0.0</span> }, gain);
+    }
+}</code></pre></div></details>
+  <p>Leaving the table, a system on <code>OnExit</code> sends one last command, and the forest falls
+    quiet. The title screen has its own forest, busier and softer (a call every 4.5 seconds or so,
+    against the table's 9), following the weather that drifts across the logo.</p>
+
+  <h3>3. The app's lifecycle</h3>
+  <p>On an iPad, the game can be sent to the home screen at any moment. The stream should stop then,
+    and the synthesis with it. Bevy reports this as <code>AppLifecycle</code> messages, and one small
+    system pauses the stream when the app goes away and plays it again when it's back.</p>
+  <p>That's the whole integration. It's in this repository as a small runnable Bevy app with the
+    game's own numbers, where the keyboard stands in for the table:
+    <code>cargo run -p bevy-forest --release</code>. Keys 1, 2, 3 and 0 set the weather, Space leans
+    in, M opens a "menu". It all fits in <a href="https://github.com/zaghaghi/spore-and-skog-dev-log/blob/main/examples/bevy-forest/src/main.rs">one
+    file</a>.</p>
+</section>
+
+<section id="tests">
+  <h2>Testing a forest</h2>
+  <p>You can't test that a cuckoo sounds like a cuckoo. You can test that the forest obeys the
+    weather (no owls on a sunny day, frogs in the rain), that every creature is heard and then stops,
+    and that calls come about as often as asked. The tests are at the end of
+    <a href="https://github.com/zaghaghi/spore-and-skog-dev-log/blob/main/forest/src/wildlife.rs"><code>wildlife.rs</code></a>.</p>
+  <p>To actually listen, one more test writes every creature, and forty seconds of each weather's
+    forest, to WAV files: <code>FOREST_WAV=/tmp/forest cargo test -p forest</code>.</p>
+</section>
+
+<section id="the-game" class="game">
+  <h2 class="shout">Hear it where it lives</h2>
+  <p class="note">The code on this page is open-sourced from <b>Spore &amp; Skog: The Divine Forage</b>,
+    a quick card duel of weather and secret mushroom spots.</p>
+  <p>Two forest gods share one sky over three Swedish forests. Lay rain, fog or mild weather over a
+    forest, then harvest your hidden mushroom spots when the weather over them is right, before your
+    Rival does. First to 35 mushrooms wins, and the forest you've been listening to is there the whole
+    time, changing with every card.</p>
+  <img class="banner" src="img/itch/banner-01.webp" width="1400" height="438" loading="lazy" alt="The banner of Spore & Skog: The Divine Forage">
+<div class="media"><img src="img/itch/screenshot-01.webp" width="1400" height="788" loading="lazy" alt="Spore & Skog: The Divine Forage, in play"><img src="img/itch/screenshot-02.gif" width="800" height="450" loading="lazy" alt="Spore & Skog: The Divine Forage, in play"><img src="img/itch/screenshot-03.gif" width="800" height="450" loading="lazy" alt="Spore & Skog: The Divine Forage, in play"><img src="img/itch/screenshot-04.webp" width="1400" height="788" loading="lazy" alt="Spore & Skog: The Divine Forage, in play"><img src="img/itch/screenshot-05.webp" width="1400" height="788" loading="lazy" alt="Spore & Skog: The Divine Forage, in play"></div>
+  <p class="cta">
+    <a class="big" id="itch-link" href="https://xaghoul.itch.io/spore-and-skog">Play on itch.io</a>
+    <a class="big quiet" id="testflight-link" href="https://testflight.apple.com/join/PXy2phyZ">Join the beta on iPad and Mac</a>
+  </p>
+  <p class="small">The beta is on Apple's TestFlight: install the TestFlight app, then open the link.</p>
+  <p class="small">Made with Rust and Bevy. The forest's code, the desk and both examples are on
+    <a href="https://github.com/zaghaghi/spore-and-skog-dev-log">GitHub</a> under the MIT licence.</p>
+</section>
+
+<section id="words">
+  <h2>Words used here</h2>
+  <dl class="glossary">
+    <dt id="w-sample">Sample, sample rate</dt>
+    <dd>A sound in a computer is a list of numbers, each the air pressure at one instant: a sample. The forest is made at the output device's rate (often 48,000 samples a second); a <em>frame</em> is one sample for each channel, left and right.</dd>
+    <dt id="w-callback">Audio callback</dt>
+    <dd>The function the audio driver calls, again and again, to fill the next few milliseconds of samples. It runs on a real-time thread with a deadline: it must not wait on a lock, read a file or allocate much. See Ross Bencina's <a href="http://www.rossbencina.com/code/real-time-audio-programming-101-time-waits-for-nothing">Real-time audio programming 101</a>.</dd>
+    <dt id="w-osc">Oscillator, phase</dt>
+    <dd>A repeating wave, kept as a <em>phase</em> that climbs from 0 to 1 once per cycle (adding frequency ÷ sample rate each sample) and wraps. <code>sin(2π·phase)</code> is a sine; <code>2·phase − 1</code> a <a class="term" href="#w-saw">sawtooth</a>.</dd>
+    <dt id="w-saw">Sine, sawtooth, harmonics</dt>
+    <dd>A sine has one frequency. A sawtooth has every whole multiple of it (the <em>harmonics</em>), each weaker than the last: bright and buzzy, the raw material a filter carves into a voice. Too many high harmonics <a class="term" href="#w-alias">alias</a>.</dd>
+    <dt id="w-alias">Aliasing</dt>
+    <dd>A frequency above half the sample rate can't be stored; it folds back as a different, wrong one. One reason the forest builds bright sounds from filters and noise rather than piling up harmonics.</dd>
+    <dt id="w-noise">White noise</dt>
+    <dd>Random samples: every frequency at once, like a hiss. Filtered, it becomes breath, rasp, wind, the knock of wood.</dd>
+    <dt id="w-filter">Filter, resonance, Q</dt>
+    <dd>A filter lets some frequencies through and holds others back. A <em>low-pass</em> keeps the lows (a far sound, through leaves); a <em>band-pass</em> keeps a band around one frequency, and a sharp one <em>resonates</em>: kicked, it rings. <em>Q</em> is how sharp: centre frequency over bandwidth. High Q, a narrow band and a long ring. <a href="https://ccrma.stanford.edu/~jos/filters/">Julius O. Smith's book</a> is the free, thorough way in.</dd>
+    <dt id="w-svf">State-variable filter (SVF)</dt>
+    <dd>A filter built from two integrators in a loop, which gives low-pass, band-pass and high-pass outputs at once, and can sweep its frequency every sample without blowing up. The forest's is the "topology-preserving transform" form: <a href="https://cytomic.com/files/dsp/SvfLinearTrapOptimised2.pdf">Andrew Simper's paper</a> has the exact coefficients <code>Svf::next</code> uses.</dd>
+    <dt id="w-formant">Formant</dt>
+    <dd>A resonance of the throat and mouth (or a bird's), which stays put whatever the pitch. Formants are what tell an "ah" from an "oo": an "ah" has a strong one near 1 kHz. <a href="https://en.wikipedia.org/wiki/Formant">More</a>.</dd>
+    <dt id="w-source-filter">Source–filter</dt>
+    <dd>How voices are made, and modelled: a <em>source</em> (buzzing vocal folds, or a bird's syrinx) rich in harmonics, shaped by a <em>filter</em> (the throat and beak's <a class="term" href="#w-formant">formants</a>). Change the filter and the same buzz says a different vowel. <a href="https://en.wikipedia.org/wiki/Source%E2%80%93filter_model">More</a>.</dd>
+    <dt id="w-glottal">Glottal pulse</dt>
+    <dd>One puff of air through vocal folds as they snap open and shut. A train of them, at the voice's pitch, is the source a frog's croak is made from.</dd>
+    <dt id="w-envelope">Envelope, ADSR</dt>
+    <dd>How loudness (or anything else) changes over one sound. A synthesizer's <a href="https://en.wikipedia.org/wiki/Envelope_(music)">ADSR</a> rises (Attack), drops to a level (Decay, Sustain) and holds it while a key is down, then fades (Release). The forest's <code>window</code> is simpler: up, hold at full, down, over a length set in advance.</dd>
+    <dt id="w-smoothstep">Smoothstep</dt>
+    <dd><code>w² (3 − 2w)</code>: a ramp from 0 to 1 that starts and ends flat, so a sound swells in without a click. <a href="https://en.wikipedia.org/wiki/Smoothstep">More</a>.</dd>
+    <dt id="w-pitch-env">Pitch envelope</dt>
+    <dd>An <a class="term" href="#w-envelope">envelope</a> applied to pitch instead of loudness: here the raven's voice jumps up a fifth in 15 ms and falls back, without holding.</dd>
+    <dt id="w-tremolo">Tremolo, vibrato</dt>
+    <dd>A rhythmic wobble in loudness (tremolo) or in pitch (vibrato). The raven's throat is a fast tremolo, 55 times a second and nearly square; the bee's buzz has a slow vibrato.</dd>
+    <dt id="w-jitter">Jitter</dt>
+    <dd>Small random changes in the length of each cycle of a voice. A little sounds alive; a lot sounds rough or hoarse.</dd>
+    <dt id="w-doppler">Doppler effect</dt>
+    <dd>A sound coming toward you is a little higher, and drops as it passes and moves away. The bumblebee does a gentle version as it crosses.</dd>
+    <dt id="w-pan">Equal-power pan</dt>
+    <dd>Placing a mono sound between left and right with gains of cos and sin of one angle, so it stays as loud wherever it is put. <a href="https://en.wikipedia.org/wiki/Panning_law">More</a>.</dd>
+    <dt id="w-limiter">Soft limiter</dt>
+    <dd>The last stage of the desk: it leaves the signal alone below 0.8 and rounds louder peaks off with <code>tanh</code>, so many sounds at once never clip harshly.</dd>
+  </dl>
+</section>
+
+<section id="read-more">
+  <h2>Read more</h2>
+  <h3>Books</h3>
+  <ul class="reading">
+    <li>Andy Farnell, <a href="https://mitpressbookstore.mit.edu/book/9780262014410"><em>Designing Sound</em></a> (MIT Press, 2010).
+      Procedural audio from first principles: real-world sounds, animals among them, built from oscillators, noise and filters.
+      The way of thinking this whole forest follows.</li>
+    <li>Vadim Zavalishin, <a href="https://www.discodsp.net/VAFilterDesign_2.1.2.pdf"><em>The Art of VA Filter Design</em></a> (free; edition 2.1.2).
+      The topology-preserving transform, and why the state-variable filter behaves when it's swept.</li>
+    <li>Julius O. Smith III, <a href="https://ccrma.stanford.edu/~jos/filters/"><em>Introduction to Digital Filters</em></a> and
+      <a href="https://ccrma.stanford.edu/~jos/pasp/"><em>Physical Audio Signal Processing</em></a> (CCRMA, free online).
+      Filters, resonators and physical models, thoroughly.</li>
+  </ul>
+  <h3>Papers and articles</h3>
+  <ul class="reading">
+    <li>Andrew Simper, <a href="https://cytomic.com/files/dsp/SvfLinearTrapOptimised2.pdf">Linear trapezoidal integrated state variable filter</a> (Cytomic, 2013).
+      The exact filter in <code>Svf::next</code>.</li>
+    <li>George Marsaglia, <a href="https://www.jstatsoft.org/article/view/v008i14">Xorshift RNGs</a>, <em>Journal of Statistical Software</em> 8(14), 2003.
+      The forest's noise and its dice.</li>
+    <li>Ross Bencina, <a href="http://www.rossbencina.com/code/real-time-audio-programming-101-time-waits-for-nothing">Real-time audio programming 101: time waits for nothing</a> (2011).
+      The rules the audio callback lives by.</li>
+    <li>Robert Bristow-Johnson, <a href="https://www.w3.org/TR/audio-eq-cookbook/">Audio EQ Cookbook</a> (W3C).
+      The band-pass behind the game's other sounds: wood, baskets, the fiddle's body.</li>
+  </ul>
+  <h3>For the raven, and the rest of the forest</h3>
+  <ul class="reading">
+    <li><a href="https://www.reddit.com/r/synthrecipes/comments/lt10s5/can_anyone_explain_how_to_achieve_a_synthetic/">A thread on r/synthrecipes</a>
+      about synthesizing a raven: the reply whose recipe (a fast tremolo, a pitch envelope, "ah" at 1 kHz, a lift at 2.5–4 kHz) the raven is built on.</li>
+    <li><a href="https://www.youtube.com/watch?v=ePgdB5MqDxU">The sounds of Ravens</a> (YouTube): the recording the raven's croaks were checked against.</li>
+    <li><a href="https://xeno-canto.org/species/Corvus-corax">xeno-canto</a>: thousands of wild bird recordings, ravens included, free to listen to and study.</li>
+  </ul>
+  <h3>Tools</h3>
+  <ul class="reading">
+    <li><a href="https://github.com/RustAudio/cpal">CPAL</a>, cross-platform audio output for Rust.</li>
+    <li><a href="https://bevyengine.org">Bevy</a>, the game engine.</li>
+    <li><a href="https://developer.mozilla.org/en-US/docs/Web/API/AudioWorklet">AudioWorklet</a> (MDN): how this page runs the forest in your browser.</li>
+  </ul>
+</section>
+
+
+</div>
+
+<div class="wrap foot">
+  <p>Built with the game's own <code>wildlife.rs</code>, compiled to WebAssembly and played by an
+    AudioWorklet, the browser's version of a CPAL callback. No creatures were recorded.</p>
+  <p>The forest as of the game on 17 October 2026.</p>
+</div>
+</main>
