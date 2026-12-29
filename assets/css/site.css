@@ -390,3 +390,5 @@ dialog.lightbox .close { position: fixed; top: 14px; right: 18px; background: #f
 .t-lucid .media-frame, .t-lucid .gallery button, .t-lucid .steps li, .t-lucid .factbox { border-color: var(--line); border-width: 2px; box-shadow: none; }
 .t-lucid .media-frame { scroll-margin-top: 90px; }
 .t-lucid .steps li::before { border-color: var(--paper); }
+/* itch.io's widget for the demo */
+.t-lucid .itch { display: block; width: 100%; max-width: 552px; height: 167px; border: 0; }
