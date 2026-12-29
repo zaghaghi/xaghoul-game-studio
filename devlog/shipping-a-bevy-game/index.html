@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three rejections and a folder of scripts — Xaghoul devlog</title>
+<meta name="description" content="What the App Store said no to in my Bevy games (a private API in winit, a crash at launch, a wrong name in a menu), how each was fixed, and the scripts that now take care of it, open source.">
+<link rel="canonical" href="https://xaghoul.games/devlog/shipping-a-bevy-game/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Xaghoul">
+<meta property="og:title" content="Three rejections and a folder of scripts — Xaghoul devlog">
+<meta property="og:description" content="What the App Store said no to in my Bevy games (a private API in winit, a crash at launch, a wrong name in a menu), how each was fixed, and the scripts that now take care of it, open source.">
+<meta property="og:url" content="https://xaghoul.games/devlog/shipping-a-bevy-game/">
+<meta property="og:image" content="https://xaghoul.games/devlog/shipping-a-bevy-game/img/social.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#161514">
+<link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/img/touch-icon.png">
+<link rel="stylesheet" href="../../assets/css/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap">
+  <a class="brand" href="../../" aria-label="Xaghoul, home"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M12 58V30a20 20 0 0 1 40 0v28l-6.67-5.5-6.66 5.5-6.67-5.5-6.67 5.5-6.66-5.5z" fill="#fbf8f1"/><circle cx="25" cy="31" r="5.5" fill="#161514"/><path d="M34.5 26.5l9 9m0-9l-9 9" stroke="#c2b280" stroke-width="4.5" stroke-linecap="round"/></svg><span><b>xaghoul</b><small>game studio</small></span></a>
+  <nav class="nav" aria-label="Main"><a href="../../index.html#games">Games</a><a href="../../devlog/" aria-current="page">Devlog</a><a href="../../press/">Press</a><a href="../../index.html#about">About</a><a href="../../support/">Support</a></nav>
+</div></header>
+<main id="main" class="log">
+<header class="page-head narrow">
+  <span class="eyebrow"><a href="../../devlog/">Devlog</a> · shipping</span>
+  <h1>Three rejections and a folder of scripts</h1>
+  <p class="lede">Making a small game in <a href="https://bevyengine.org">Bevy</a> is the fun part. Then you want to put it in the App Store, and find that <code>cargo build</code> is where the road ends.</p>
+  <p class="log-meta">by Hamed Zaghaghi · <time datetime="2026-12-30">30 December 2026</time> · Rust, Bevy, winit, iOS, macOS, Android</p>
+  <div class="btns"><a class="btn" href="https://github.com/zaghaghi/bevy-shipping-scripts">The scripts on GitHub</a></div>
+</header>
+
+<div class="narrow prose">
+<p>I have put two Bevy games in the App Store this year, <a href="../../spore-and-skog/">Spore &amp; Skog</a> and <a href="../../ghost-knights/">Ghost Knights</a>, and a third, <a href="../../lucid-protocol/">Lucid Protocol</a>, is waiting for its review. On the way Apple rejected me three times, each time for something I did not know my game had. I kept every fix in a folder of scripts and copied it from game to game. Now that folder is <a href="https://github.com/zaghaghi/bevy-shipping-scripts">open source</a>.</p>
+<p>This is what is in it, and why.</p>
+
+<h2 id="private-api">1. The private API I never called</h2>
+<p>On 12 October 2026 the Mac version of Spore &amp; Skog was rejected under guideline 2.5.1: it used a private API, <code>CGSSetWindowBackgroundBlurRadius</code>.</p>
+<p>My game has no blurred window. But <a href="https://github.com/rust-windowing/winit">winit</a>, the library that opens Bevy's windows, can make one, and on a Mac it does that with private calls. A comment in its source says that Apple's own Terminal uses them too. It does not matter that I never ask for it. The name is in the binary, and Apple looks for names:</p>
+<pre><code>$ nm -u my-game | grep _CGS
+_CGSMainConnectionID
+_CGSSetWindowBackgroundBlurRadius</code></pre>
+<p>I was not the only one: winit has had <a href="https://github.com/rust-windowing/winit/issues/4574">the same report</a> from others. It is <a href="https://github.com/rust-windowing/winit/pull/4541">fixed there</a> since July, behind a feature you have to turn on. But Bevy 0.20 uses winit 0.30, and no 0.30 release has the fix.</p>
+<p>So I keep a copy of winit where <code>set_blur</code> does nothing, and Cargo uses it in place of the real one:</p>
+<pre><code>[patch.crates-io]
+winit = { path = "vendor/winit" }</code></pre>
+<p>A patch like this is easy to lose: one update, and it is gone without a word. So the script that builds the Mac app runs that same <code>nm</code> every time, and stops if a private name is back. I trust that check more than I trust myself.</p>
+
+<h2 id="scenes">2. The crash I could not see</h2>
+<p>Twelve days later the iPad version was rejected. It crashed when it was opened, on iPadOS 27.</p>
+<p>From iOS 27 on, an app built with the new SDK must use the <a href="https://developer.apple.com/documentation/uikit/transitioning-to-the-uikit-scene-based-life-cycle">scene life cycle</a>. If it does not, the system stops it at launch.</p>
+<p>Half of the fix is a few lines in <code>Info.plist</code> that say the app has one scene. With only that, the app starts and shows nothing, because a window that is in no scene is never shown. winit makes its window as soon as the app has launched, and the scene comes a moment later. So the other half is in winit: a window made too early waits, and goes into the scene when it connects.</p>
+<pre><code>pub(crate) fn attach_to_scene(scene: &amp;AnyObject) {
+    for window in SCENELESS_WINDOWS.with(|windows| windows.take()) {
+        // setWindowScene, fill it, and show it
+    }
+}</code></pre>
+<p>winit's own <a href="https://github.com/rust-windowing/winit/issues/4224">issue</a> about this is still open as I write. If you build a Bevy game with Xcode 27, you will meet it.</p>
+
+<h2 id="menu">3. "Quit mushroom-gods"</h2>
+<p>On 4 November the Mac version was rejected again, under guideline 2.3.8. The name of the game did not match.</p>
+<p>In the menu at the top of the screen it said <i>About mushroom-gods</i>, <i>Hide mushroom-gods</i>, <i>Quit mushroom-gods</i>. That was the game's working name, and still the name of its crate. winit writes the menu with the name of the process, which is the name of the executable file, and not the one you put in <code>Info.plist</code>.</p>
+<p>The fix is to rename one file. The executable in the app is now called "Spore &amp; Skog", with the spaces and all.</p>
+
+<h2 id="signing">Signing without opening Xcode</h2>
+<p>I don't have an Xcode project, and I did not want one only to sign things. Everything Xcode does for you there can be asked of the App Store Connect API: register the bundle id and the phone, make a certificate, make a profile. The scripts do it in plain Python, with the <code>openssl</code> that is already on a Mac, and only for what is missing.</p>
+<p>One small trap: the API wants a token signed with ES256, and wants the signature as two numbers of 32 bytes. <code>openssl</code> gives the same two numbers wrapped in DER. If you are told your token is not valid and everything looks right, look there.</p>
+<p>The private keys are made on your Mac and stay in its keychain.</p>
+
+<h2 id="small">The smaller things</h2>
+<ul>
+  <li><b>Assets on a Mac.</b> Bevy looks for the <code>assets</code> folder beside the executable. <code>codesign</code> takes everything there for code, and refuses a picture that is not signed. So the folder goes in <code>Resources</code>, and a link leads to it.</li>
+  <li><b>An iPad that turns.</b> I said landscape only in <code>Info.plist</code>, and the game still turned upright. winit allows every orientation unless you tell it too.</li>
+  <li><b>Android restarts.</b> When something about the phone changes, such as its language, Android starts the activity again. The Rust side does not start again with it, and the game hangs. You have to list every kind of change in the manifest and say you will handle it.</li>
+  <li><b>A locked phone.</b> If the game was started while the phone was locked, the picture was stretched and the taps landed beside the buttons. winit lost the resize that came while the app was paused.</li>
+  <li><b>My name in the web build.</b> rustc writes the paths of source files into a binary, and those begin with my user name. The web script takes them out, and stops if one is left.</li>
+</ul>
+
+<h2 id="use">Use it</h2>
+<p>The repository is a small game of its own, a paper boat, so you can see it work before you trust it with yours. Your game's name, bundle id and icon go in one file.</p>
+<pre><code>ship/vendor-winit.sh                 # winit, with what the stores need
+ship/ios-simulator.sh boat.png       # on a simulated iPhone, no account needed
+SERVE=1 ship/web.sh                  # in your browser
+STORE=1 UPLOAD=1 ship/ios.sh         # to TestFlight and the App Store</code></pre>
+<p>It needs a Mac. It is made for Bevy 0.20, and I will move it on as my games move. Some of it should become unnecessary: when Bevy has a winit with these fixes, the patch can go, and I will be happy to delete it.</p>
+<p>The scripts, like my games, were written with the help of Claude, Anthropic's AI assistant. The rejections were all mine.</p>
+
+<div class="callout">
+  <p><b>The game that is waiting for its review</b> is Lucid Protocol, a dark puzzle game about stealing memories. The beginning is free to play <a href="https://xaghoul.itch.io/lucid-protocol-demo">in your browser</a>. It was built with <code>web.sh</code>'s older brother.</p>
+</div>
+</div>
+</main>
+<footer class="site-footer"><div class="wrap">
+  <div class="footer-grid">
+    <div>
+      <a class="brand" href="../../" aria-label="Xaghoul, home"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M12 58V30a20 20 0 0 1 40 0v28l-6.67-5.5-6.66 5.5-6.67-5.5-6.67 5.5-6.66-5.5z" fill="#fbf8f1"/><circle cx="25" cy="31" r="5.5" fill="#161514"/><path d="M34.5 26.5l9 9m0-9l-9 9" stroke="#c2b280" stroke-width="4.5" stroke-linecap="round"/></svg><span><b>xaghoul</b><small>game studio</small></span></a>
+      <p style="margin-top:1rem;max-width:34ch">Small games, made by one person. No ads, no accounts, no tracking.</p>
+    </div>
+    <div><h4>Games</h4><ul>
+      <li><a href="../../spore-and-skog/">Spore &amp; Skog</a></li>
+      <li><a href="../../ghost-knights/">Ghost Knights</a></li>
+      <li><a href="../../lucid-protocol/">Lucid Protocol</a> (soon)</li>
+    </ul></div>
+    <div><h4>Support</h4><ul>
+      <li><a href="../../spore-and-skog/support.html">Spore &amp; Skog help</a></li>
+      <li><a href="../../ghost-knights/support.html">Ghost Knights help</a></li>
+      <li><a href="../../lucid-protocol/support.html">Lucid Protocol help</a></li>
+      <li><a href="../../support/">Report a problem</a></li>
+    </ul></div>
+    <div><h4>Studio</h4><ul>
+      <li><a href="../../index.html#about">About</a></li>
+      <li><a href="../../devlog/">Devlog</a></li>
+      <li><a href="../../press/">Press kit</a></li>
+      <li><a href="../../privacy.html">Privacy</a></li>
+    </ul></div>
+  </div>
+  <div class="footer-base"><span>© <span data-year>2026</span> Hamed Zaghaghi · Xaghoul</span><span>Games made with Rust and Bevy.</span></div>
+  <p class="legal">Apple, the Apple logo, iPhone, iPad and Mac are trademarks of Apple Inc., registered in the U.S. and other countries and regions. App Store is a service mark of Apple Inc. Google Play is a trademark of Google LLC.</p>
+</div></footer>
+<script src="../../assets/js/site.js" defer></script>
+</body>
+</html>
