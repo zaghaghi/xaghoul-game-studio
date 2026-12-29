@@ -18,7 +18,7 @@ build step in standard-library Python that wraps each page in the shared header 
 | `tools/legacy-redirects/` | Redirect pages for the two old support sites and the old devlog (see its README). |
 | `assets/css/site.css` | All styles. `.t-spore`, `.t-ghost` and `.t-lucid` give each game's pages its own palette and typeface. |
 | `assets/js/site.js` | Screenshot lightbox, Ghost Knights theme switcher. The pages work without it. |
-| `assets/fonts/` | Atkinson Hyperlegible, Luckiest Guy, Jersey 15, Spectral, Young Serif, JetBrains Mono (licences beside them). |
+| `assets/fonts/` | Atkinson Hyperlegible, Luckiest Guy, Jersey 15, Spectral, JetBrains Mono (licences beside them). |
 | `spore-and-skog/`, `ghost-knights/`, `lucid-protocol/` | Each game's built pages and its `media/`. |
 | `src/devlog/`, `devlog/` | The devlog: its list, and a folder for each entry (its page in `src/`, its pictures and scripts in `devlog/`). A new entry also goes in the list, `src/devlog/index.html`. |
 | `.github/ISSUE_TEMPLATE/` | The bug-report forms the support pages link to. |

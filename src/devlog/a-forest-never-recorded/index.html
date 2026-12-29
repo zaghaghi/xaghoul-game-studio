@@ -5,10 +5,9 @@ nav: devlog
 image: devlog/a-forest-never-recorded/img/social.png
 head: <link rel="stylesheet" href="style.css"><script type="module" src="app.js"></script>
 -->
-<main id="main" class="forest-log">
-<header class="masthead">
-  <div class="wrap">
-    <p class="kicker"><a href="{{root}}devlog/">Devlog</a> · <a href="{{root}}spore-and-skog/">Spore &amp; Skog</a> · sound</p>
+<main id="main" class="log forest-log">
+<header class="page-head narrow">
+    <span class="eyebrow"><a href="{{root}}devlog/">Devlog</a> · <a href="{{root}}spore-and-skog/">Spore &amp; Skog</a> · sound</span>
     <h1>A forest never recorded</h1>
     <p class="lede">Behind the cards of my game <a href="#the-game">Spore &amp; Skog</a> there is a forest:
       songbirds, a cuckoo, a woodpecker, a bumblebee, crickets, frogs in the rain, an owl in the fog,
@@ -16,21 +15,20 @@ head: <link rel="stylesheet" href="style.css"><script type="module" src="app.js"
       574 lines of plain Rust running inside a <a href="https://github.com/RustAudio/cpal">CPAL</a>
       <a class="term" href="#w-callback">audio callback</a>, and the game's Bevy systems tell it what weather it is.</p>
     <p class="lede">This page runs that same Rust, compiled to WebAssembly. Step in.</p>
-    <p class="cta hero-cta">
-      <a class="big quiet" href="https://github.com/zaghaghi/spore-and-skog-dev-log"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>Source on GitHub</a>
-      <a class="big" href="https://xaghoul.itch.io/spore-and-skog">Play on itch.io</a>
-      <a class="big quiet" href="https://testflight.apple.com/join/PXy2phyZ">Join the beta on iPad and Mac</a>
-    </p>
-    <p class="byline">by <a href="https://xaghoul.itch.io">xaghoul</a> · <time datetime="2026-10-17">17 October 2026</time> · Rust, CPAL, Bevy, DSP</p>
-  </div>
+    <p class="log-meta">by Hamed Zaghaghi · <time datetime="2026-10-17">17 October 2026</time> · Rust, CPAL, Bevy, DSP</p>
+    <div class="btns">
+      <a class="btn" href="https://github.com/zaghaghi/spore-and-skog-dev-log"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>Source on GitHub</a>
+      <a class="btn ghost" href="https://xaghoul.itch.io/spore-and-skog">Play on itch.io</a>
+      <a class="btn ghost" href="https://apps.apple.com/app/id6819822087">Play on the App Store</a>
+    </div>
 </header>
 
-<div class="wrap">
+<div class="narrow prose">
 
 <section id="forest" class="forest-section">
   <div class="forest" id="live-forest">
     <div class="forest-head">
-      <button class="big" data-action="enter">Step into the forest</button>
+      <button class="play" data-action="enter">Step into the forest</button>
       <p class="forest-state" id="forest-state">The forest is quiet until you step in. Headphones help: the creatures are soft, and placed left and right.</p>
     </div>
     <div class="weather" role="group" aria-label="The weather">
@@ -47,8 +45,8 @@ head: <link rel="stylesheet" href="style.css"><script type="module" src="app.js"
     under the music; alone here, they're brought up 12 dB.</p>
 </section>
 
-<nav class="toc" aria-label="Contents">
-  <ol>
+<nav aria-label="Contents">
+  <ul class="toc">
     <li><a href="#live">Made as they call</a></li>
     <li><a href="#cpal">One stream, one callback</a></li>
     <li><a href="#tools">Three small tools</a></li>
@@ -62,7 +60,7 @@ head: <link rel="stylesheet" href="style.css"><script type="module" src="app.js"
     <li><a href="#the-game">The game</a></li>
     <li><a href="#words">Words used here</a></li>
     <li><a href="#read-more">Read more</a></li>
-  </ol>
+  </ul>
 </nav>
 
 <section id="live">
@@ -455,20 +453,19 @@ head: <link rel="stylesheet" href="style.css"><script type="module" src="app.js"
 </section>
 
 <section id="the-game" class="game">
-  <h2 class="shout">Hear it where it lives</h2>
-  <p class="note">The code on this page is open-sourced from <b>Spore &amp; Skog: The Divine Forage</b>,
+  <h2>Hear it where it lives</h2>
+  <p class="callout">The code on this page is open-sourced from <b>Spore &amp; Skog: The Divine Forage</b>,
     a quick card duel of weather and secret mushroom spots.</p>
   <p>Two forest gods share one sky over three Swedish forests. Lay rain, fog or mild weather over a
     forest, then harvest your hidden mushroom spots when the weather over them is right, before your
     Rival does. First to 35 mushrooms wins, and the forest you've been listening to is there the whole
     time, changing with every card.</p>
-  <img class="banner" src="img/itch/banner-01.webp" width="1400" height="438" loading="lazy" alt="The banner of Spore & Skog: The Divine Forage">
-<div class="media"><img src="img/itch/screenshot-01.webp" width="1400" height="788" loading="lazy" alt="Spore & Skog: The Divine Forage, in play"><img src="img/itch/screenshot-02.gif" width="800" height="450" loading="lazy" alt="Spore & Skog: The Divine Forage, in play"><img src="img/itch/screenshot-03.gif" width="800" height="450" loading="lazy" alt="Spore & Skog: The Divine Forage, in play"><img src="img/itch/screenshot-04.webp" width="1400" height="788" loading="lazy" alt="Spore & Skog: The Divine Forage, in play"><img src="img/itch/screenshot-05.webp" width="1400" height="788" loading="lazy" alt="Spore & Skog: The Divine Forage, in play"></div>
-  <p class="cta">
-    <a class="big" id="itch-link" href="https://xaghoul.itch.io/spore-and-skog">Play on itch.io</a>
-    <a class="big quiet" id="testflight-link" href="https://testflight.apple.com/join/PXy2phyZ">Join the beta on iPad and Mac</a>
-  </p>
-  <p class="small">The beta is on Apple's TestFlight: install the TestFlight app, then open the link.</p>
+  <img class="banner" src="img/itch/banner-01.webp" width="1400" height="438" loading="lazy" alt="The banner of Spore &amp; Skog: The Divine Forage">
+<div class="media"><img src="img/itch/screenshot-01.webp" width="1400" height="788" loading="lazy" alt="Spore &amp; Skog: The Divine Forage, in play"><img src="img/itch/screenshot-02.gif" width="800" height="450" loading="lazy" alt="Spore &amp; Skog: The Divine Forage, in play"><img src="img/itch/screenshot-03.gif" width="800" height="450" loading="lazy" alt="Spore &amp; Skog: The Divine Forage, in play"><img src="img/itch/screenshot-04.webp" width="1400" height="788" loading="lazy" alt="Spore &amp; Skog: The Divine Forage, in play"><img src="img/itch/screenshot-05.webp" width="1400" height="788" loading="lazy" alt="Spore &amp; Skog: The Divine Forage, in play"></div>
+  <div class="btns">
+    <a class="btn" href="https://apps.apple.com/app/id6819822087">Play on the App Store</a>
+    <a class="btn ghost" href="https://xaghoul.itch.io/spore-and-skog">Play on itch.io</a>
+  </div>
   <p class="small">Made with Rust and Bevy. The forest's code, the desk and both examples are on
     <a href="https://github.com/zaghaghi/spore-and-skog-dev-log">GitHub</a> under the MIT licence.</p>
 </section>
@@ -557,11 +554,11 @@ head: <link rel="stylesheet" href="style.css"><script type="module" src="app.js"
 </section>
 
 
-</div>
 
-<div class="wrap foot">
+<div class="foot">
   <p>Built with the game's own <code>wildlife.rs</code>, compiled to WebAssembly and played by an
     AudioWorklet, the browser's version of a CPAL callback. No creatures were recorded.</p>
   <p>The forest as of the game on 17 October 2026.</p>
+</div>
 </div>
 </main>
