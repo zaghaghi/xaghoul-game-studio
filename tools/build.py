@@ -70,7 +70,7 @@ def footer(root: str) -> str:
     <div><h4>Games</h4><ul>
       <li><a href="{root}spore-and-skog/">Spore &amp; Skog</a></li>
       <li><a href="{root}ghost-knights/">Ghost Knights</a></li>
-      <li><a href="{root}lucid-protocol/">Lucid Protocol</a> (soon)</li>
+      <li><a href="{root}lucid-protocol/">Lucid Protocol</a></li>
     </ul></div>
     <div><h4>Support</h4><ul>
       <li><a href="{root}spore-and-skog/support.html">Spore &amp; Skog help</a></li>

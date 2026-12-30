@@ -43,10 +43,9 @@ in `src/ghost-knights/index.html` with a link to
 `https://play.google.com/store/apps/details?id=com.xaghoul.games.ghostknights`, and
 update "Android in testing" across `src/`: `grep -rn "testing\|soon" src`.
 
-When Lucid Protocol is released, move its card in `src/index.html` down to "Out now", add its
-store badge, support and privacy pages and press section, and update "soon" and "coming":
-`grep -rniE "coming|soon" src tools/build.py`. Its media is not in
-`import-media.sh` yet: the trailer is the game repo's `promo/` cut, encoded small for this page.
+When Lucid Protocol's Mac version is out, update "Mac soon" and "Mac coming soon" (and "iPhone and iPad"
+on its own page, support page and in the devlog): `grep -rniE "mac (coming )?soon|iPhone and iPad" src`.
+Its media is not in `import-media.sh` yet: the trailer is the game repo's `promo/` cut, encoded small for this page.
 
 ## Deploy (once)
 
