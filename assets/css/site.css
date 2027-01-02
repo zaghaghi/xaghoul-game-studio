@@ -7,6 +7,7 @@
 @font-face { font-family: "Luckiest"; src: url("../fonts/LuckiestGuy-Regular.ttf") format("truetype"); font-display: swap; }
 @font-face { font-family: "Jersey"; src: url("../fonts/Jersey15-Regular.ttf") format("truetype"); font-display: swap; }
 @font-face { font-family: "Spectral"; src: url("../fonts/Spectral-SemiBold.ttf") format("truetype"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Bangers"; src: url("../fonts/Bangers-Regular.ttf") format("truetype"); font-display: swap; }
 @font-face { font-family: "JetBrains Mono"; src: url("../fonts/JetBrainsMono.ttf") format("truetype"); font-weight: 100 800; font-display: swap; }
 
 :root {
@@ -410,3 +411,30 @@ dialog.lightbox .close { position: fixed; top: 14px; right: 18px; background: #f
 .t-lucid .steps li::before { border-color: var(--paper); }
 /* itch.io's widget for the demo */
 .t-lucid .itch { display: block; width: 100%; max-width: 552px; height: 167px; border: 0; }
+
+/* ---------- Six Goes Boom: white comic paper, black lines, one red ---------- */
+.t-boom {
+  --ink: #151216;
+  --paper: #fdfcf8;
+  --bone: #ffffff;
+  --muted: #625d66;
+  --line: #151216;
+  --accent: #e8182f;
+  --accent-text: #c81026;
+  --accent-ink: #ffffff;
+  --display: "Bangers", Impact, sans-serif;
+  --display-weight: 400;
+  --display-track: .02em;
+  --radius: 0px;
+}
+.t-boom .game-hero { background: radial-gradient(circle, rgba(21,18,22,.16) 1.1px, transparent 1.3px) 0 0 / 7px 7px; border-bottom: 3px solid var(--ink); }
+.t-boom .game-hero h1 { font-size: clamp(3.4rem, 9vw, 6rem); line-height: .95; }
+.t-boom .game-hero h1 span { color: var(--accent); }
+.t-boom .game-hero .lede, .t-boom .game-hero p { background: var(--paper); box-shadow: 0 0 0 .3rem var(--paper); }
+.t-boom .pair { display: flex; gap: 1.4rem; justify-content: center; }
+.t-boom .pair img { width: 46%; max-width: 270px; border: 3px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); }
+.t-boom .pair img:first-child { transform: rotate(-2deg); }
+.t-boom .pair img:last-child { transform: translateY(1.4rem) rotate(1.5deg); }
+.t-boom .phones button, .t-boom .btn { border-radius: 0; }
+.t-boom .phones li { min-width: 0; }
+.t-boom .phones img { width: 100%; aspect-ratio: 662 / 1438; }

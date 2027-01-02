@@ -1,0 +1,36 @@
+name: Six Goes Boom problem
+description: Something in Six Goes Boom doesn't work, or a question about it.
+title: "[Six Goes Boom] "
+labels: ["six-goes-boom"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for writing. Issues are public, so please leave out personal details.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Device
+      options:
+        - iPhone
+        - iPad
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Model and system version
+      placeholder: iPhone 17, iOS 26.1
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Game version
+      description: In the App Store page.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did just before, what you expected, and what happened instead. A screenshot or screen recording helps a lot.
+    validations:
+      required: true
